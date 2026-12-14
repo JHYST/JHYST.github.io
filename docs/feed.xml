@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel><title>JHYST</title><link>https://jhyst.github.io/</link><description>JHYST 的个人主页。关于 AI Agent、论文阅读和工程实践的文章与笔记。</description><language>zh-CN</language><atom:link href="https://jhyst.github.io/feed.xml" rel="self" type="application/rss+xml"/>
+<item><title>给长任务留一个断点</title><link>https://jhyst.github.io/blog/checkpoints/</link><guid>https://jhyst.github.io/blog/checkpoints/</guid><pubDate>Mon, 14 Dec 2026 02:00:00 GMT</pubDate><description>一百份表格处理到第七十三份，程序突然中断。重启后，怎样知道哪些结果还能用？</description></item>
+<item><title>改完提示词，先跑这三条用例</title><link>https://jhyst.github.io/blog/prompt-tests/</link><guid>https://jhyst.github.io/blog/prompt-tests/</guid><pubDate>Mon, 14 Dec 2026 02:00:00 GMT</pubDate><description>用三条很像的句子，检查一条提取日期的提示词有没有改过头。</description></item>
+<item><title>一条有用的失败日志</title><link>https://jhyst.github.io/blog/traces/</link><guid>https://jhyst.github.io/blog/traces/</guid><pubDate>Mon, 14 Dec 2026 02:00:00 GMT</pubDate><description>一个总金额算错的例子。保留最早出现偏差的那一步，往往比抄下最后的错误提示更有用。</description></item>
+<item><title>Agent Harness 到底是什么？</title><link>https://jhyst.github.io/blog/agent-harness/</link><guid>https://jhyst.github.io/blog/agent-harness/</guid><pubDate>Tue, 19 May 2026 02:00:00 GMT</pubDate><description>同一个模型，换一套运行环境，结果能差多少？从汇总一百张 Excel 表说起，看看工具、记忆和错误恢复怎样影响任务的成败。</description></item>
+<item><title>GEPA：让 Agent 从错题中学习</title><link>https://jhyst.github.io/blog/gepa/</link><guid>https://jhyst.github.io/blog/gepa/</guid><pubDate>Tue, 19 May 2026 02:00:00 GMT</pubDate><description>读 GEPA 这篇论文。把模型答错的题、出错的步骤和评测反馈放在一起，试着找到更好的提示词。</description></item>
+</channel></rss>

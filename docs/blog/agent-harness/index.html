@@ -1,0 +1,570 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Harness 到底是什么？ · JHYST</title>
+  <meta name="description" content="同一个模型，换一套运行环境，结果能差多少？从汇总一百张 Excel 表说起，看看工具、记忆和错误恢复怎样影响任务的成败。">
+  <meta name="author" content="JHYST">
+  <link rel="canonical" href="https://jhyst.github.io/blog/agent-harness/">
+  <meta property="og:url" content="https://jhyst.github.io/blog/agent-harness/">
+  <meta property="og:title" content="Agent Harness 到底是什么？ · JHYST">
+  <meta property="og:description" content="同一个模型，换一套运行环境，结果能差多少？从汇总一百张 Excel 表说起，看看工具、记忆和错误恢复怎样影响任务的成败。">
+  <meta property="og:image" content="https://jhyst.github.io/assets/day.webp">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="/assets/train.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="JHYST">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch{}</script>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/site.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">跳到正文</a>
+  <div class="layout">
+    <aside class="left"><header class="site-header">
+    <a href="/" class="wordmark" aria-label="JHYST 首页">JHYST</a>
+    <button class="tool" id="open-search" aria-label="搜索文章" title="搜索文章 (⌘ / Ctrl + K)"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg></button>
+    <button class="tool" id="theme" aria-label="切换主题" title="切换主题"><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2M4.2 19.8l2.2-2.2M17.6 6.4l2.2-2.2"/></svg><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13.1A9.2 9.2 0 1 1 10.9 3 7.3 7.3 0 0 0 21 13.1Z"/></svg></button>
+    <button class="tool" id="open-menu" aria-label="打开目录" aria-controls="menu"><svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  </header>
+  <nav class="listing" aria-label="文章目录"><section><h2><svg class="icon book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2.5-6.5-3-10-2v15c3.5-1 7-.5 10 2 3-2.5 6.5-3 10-2V4c-3.5-1-7-.5-10 2v15"/></svg>Selected Writing</h2>
+    <ul><li>
+    <a href="/blog/agent-harness/" aria-current="page">Agent Harness 到底是什么？</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li><li>
+    <a href="/blog/gepa/">GEPA：让 Agent 从错题中学习</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li></ul></section>
+  <section><h2><svg class="icon notes" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4H6a2 2 0 0 0-2 2v14h12l4-4V8M16 20v-4h4M10 10l9-9 3 3-9 9-4 1z"/></svg>Recent Notes</h2>
+    <ul><li>
+    <a href="/blog/checkpoints/">给长任务留一个断点</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/prompt-tests/">改完提示词，先跑这三条用例</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/traces/">一条有用的失败日志</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li></ul></section>
+  <a class="all-posts" href="/blog/">全部文章与笔记<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a></nav></aside>
+    <main id="main"><article class="reading">
+    <a class="back-link" href="/blog/"><svg class="icon back" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12H4m6-6-6 6 6 6"/></svg>文章归档</a>
+    <h1>Agent Harness 到底是什么？</h1>
+    <div class="byline"><time datetime="2026-05-19">2026年5月19日</time> · 约 17 分钟 · <a href="https://github.com/JHYST/AI-/blob/main/Agent_Harness_科普推文.md" target="_blank" rel="noopener noreferrer">原稿<svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+    <div class="tags"><a href="/tags/#AI-Agent">#AI Agent</a> <a href="/tags/#%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5">#工程实践</a></div>
+<details class="inline-toc"><summary>本页目录</summary><nav aria-label="本页目录" class="toc"><h2>On this page</h2>
+    <a href="#part-1">一、Agent Harness 是什么鬼？</a><a href="#part-2">二、为什么&quot;能跑&quot;不等于&quot;能用&quot;？</a><a href="#part-3">三、这东西到底是怎么起作用的？</a><a href="#part-4">四、一个数字说明一切：6.7% → 68.3%</a><a href="#part-5">五、2026 年的行业格局：神仙打架，Harness 成了主战场</a><a href="#part-6">六、开源社区的一股清流：OpenHarness</a><a href="#part-7">七、我的思考：Harness 才是 AI 落地真正的&quot;胜负手&quot;</a><a href="#part-8">八、总结</a><a href="#part-9">九、引用来源</a>
+    <a class="up-link" href="#top"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg>回到顶部</a></nav></details>
+    <div class="prose"><p>你知道吗？在 2025 年末的一项评测中，研究者把同一个 AI 模型放在不同的 Agent Harness（执行框架）里跑同样的任务，结果差异可以高达 18 个百分点。换句话说，同样的&quot;大脑&quot;，换个&quot;身体&quot;，能力能差出将近两成。</p>
+<p>这就是今天我们要聊的主角——Agent Harness。</p>
+<hr>
+<h2 id="part-1">一、Agent Harness 是什么鬼？</h2>
+<p>先别被这个英文词吓跑。<strong>Harness</strong> 在英语里原意是&quot;挽具&quot;——就是套在马身上的那套装备，把马的力量引导到车厢上。马再有力气，没有好的挽具，也拉不动犁。</p>
+<p>在 AI Agent 的世界里，Harness 引申为：<strong>把一种力量约束、引导、放大，让它真正派上用场的装置</strong>。它就是包装在 AI 模型外面的那一整套&quot;运行时框架&quot;——负责编排、调度、记忆、工具治理、预算控制、可观测性和安全边界。</p>
+<p>用一句话概括：</p>
+<blockquote>
+<p><strong>Agent = 模型（大脑） + Harness（躯干和神经系统）</strong></p>
+</blockquote>
+<p>学术界的一篇综述论文（2025 年底发表在 Hugging Face 上）把 Harness 形式化为一个六元组 <strong>H = (E, T, C, S, L, V)</strong>，每个字母对应 Agent 的一项&quot;身体机能&quot;：</p>
+<div class="scroll-table" tabindex="0"><table><thead>
+<tr>
+<th>组件</th>
+<th>符号</th>
+<th>通俗解释</th>
+<th>缺少它会发生什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>执行循环</strong></td>
+<td>E</td>
+<td>Agent 的&quot;工作节奏&quot;：观察→思考→行动→观察……循环往复，知道何时停、何时重试</td>
+<td>Agent 会陷入死循环，或者遇到一次错误就放弃</td>
+</tr>
+<tr>
+<td><strong>工具注册</strong></td>
+<td>T</td>
+<td>Agent 的&quot;工具箱&quot;：能用哪些工具、怎么调用、参数规则</td>
+<td>让 Agent 修 bug，结果它打开了浏览器搜猫图</td>
+</tr>
+<tr>
+<td><strong>上下文管理</strong></td>
+<td>C</td>
+<td>Agent 的&quot;记忆力&quot;：对话太长时续上、重要信息压缩保留</td>
+<td>聊了 100 轮后忘了第 3 轮说过什么</td>
+</tr>
+<tr>
+<td><strong>状态存储</strong></td>
+<td>S</td>
+<td>Agent 的&quot;长期存档&quot;：跨会话持久化、崩溃后能恢复</td>
+<td>服务重启，Agent 从头开始，之前的工作全白费</td>
+</tr>
+<tr>
+<td><strong>生命周期钩子</strong></td>
+<td>L</td>
+<td>Agent 的&quot;安检系统&quot;：登录验证、日志记录、权限控制</td>
+<td>Agent 拿着老板权限删了整个代码库</td>
+</tr>
+<tr>
+<td><strong>评估接口</strong></td>
+<td>V</td>
+<td>Agent 的&quot;体检报告&quot;：每一步动作对不对、最终结果好不好</td>
+<td>你不知道 Agent 到底是蒙对的还是真会了</td>
+</tr>
+</tbody>
+</table></div><figure class="diagram" tabindex="0" aria-label="一、Agent Harness 是什么鬼？流程图"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560.624 102.7" width="560.624" height="102.7" style="--bg:var(--paper);--fg:var(--ink)">
+<style>
+
+  .diagram text { font-family: 'system-ui', system-ui, sans-serif; }
+  .diagram svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="diagram-1-arrow" markerWidth="8" markerHeight="5" refX="7" refY="2.5" orient="auto">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="diagram-1-arrow-start" markerWidth="8" markerHeight="5" refX="1" refY="2.5" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.5, 8 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<polyline class="edge" data-from="Model" data-to="Harness" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="132.05,51.35 180.05,51.35" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-1-arrow)" />
+<polyline class="edge" data-from="Harness" data-to="Output" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="349.452,51.35 397.452,51.35" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-1-arrow)" />
+<g class="node" data-id="Model" data-label="大语言模型" data-shape="rectangle">
+  <rect x="16" y="32.9" width="116.05" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="74.025" y="51.35" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">大语言模型</text>
+</g>
+<g class="node" data-id="Harness" data-label="Agent Harness
+执行 · 工具 · 上下文
+存储 · 钩子 · 评估" data-shape="rectangle">
+  <rect x="180.05" y="16" width="169.402" height="70.7" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="264.751" y="51.35" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)"><tspan x="264.751" dy="-12.350000000000001">Agent Harness</tspan><tspan x="264.751" dy="16.900000000000002">执行 · 工具 · 上下文</tspan><tspan x="264.751" dy="16.900000000000002">存储 · 钩子 · 评估</tspan></text>
+</g>
+<g class="node" data-id="Output" data-label="产出
+代码 / 文章 / 决策" data-shape="rectangle">
+  <rect x="397.452" y="24.45" width="147.17200000000003" height="53.800000000000004" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="471.038" y="51.35" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)"><tspan x="471.038" dy="-3.9000000000000012">产出</tspan><tspan x="471.038" dy="16.900000000000002">代码 / 文章 / 决策</tspan></text>
+</g>
+</svg></figure><p>想象你开了一家&quot;AI 代写代码店&quot;。你花大价钱请了最聪明的大脑（GPT-5、Claude Opus），给他配了能上网的网线、能跑代码的服务器，以为万事大吉。</p>
+<p>结果呢？</p>
+<ul>
+<li>大脑一工作就卡壳，写了前面忘后面。</li>
+<li>跑了个命令，服务器直接崩了，他也不知道为什么崩。</li>
+<li>做了一半说&quot;我来重新开始&quot;，然后真的从头来了。</li>
+<li>你说&quot;修这个 bug&quot;，他把整个文件删了重写。</li>
+</ul>
+<p>你气得拍桌子：&quot;什么破脑子，一点都不靠谱！&quot;</p>
+<p><strong>但问题不在大脑，在&quot;工作台&quot;。</strong> 这就是 Harness 没做好的典型症状。</p>
+<hr>
+<h2 id="part-2">二、为什么&quot;能跑&quot;不等于&quot;能用&quot;？</h2>
+<p>这其实是当前 Agent 领域最普遍、也最被低估的幻觉。</p>
+<p>Demo 阶段大家关注的是&quot;能不能&quot;：模型能不能理解任务？工具能不能调通？流程理论上能不能走完？但一旦进入生产——读写文件、操作 API、管理多轮对话、执行长任务——关注点立刻变成&quot;稳不稳、可不可控、能不能长期运行&quot;。</p>
+<p>&quot;稳不稳&quot;到底有多重要？来看几个真实数据：</p>
+<ul>
+<li>采用 Agent Harness 架构的 Agent 在连续运行 72 小时后，任务完成率较传统方案提升 <strong>67%</strong>，异常重启次数减少 <strong>92%</strong>。</li>
+<li>通过构建三级校验体系，工具调用错误率从行业平均的 <strong>12%</strong> 骤降至 <strong>0.7%</strong>。</li>
+</ul>
+<p>我见过最惨的案例是：Agent 在循环中反复调用同一个工具，一个简单任务烧掉了几十万个 Token，账单比预想的高了 6 倍。如果这个 Agent 是在给客户做客服，客户早炸了。</p>
+<p>这些问题的本质是：<strong>Agent 一旦开始接触真实世界，就不再只是一个 NLP 问题，而是一个&quot;计算机使用系统&quot;问题。</strong> 失败模式从&quot;答错了&quot;扩展为调错工具、上下文混入错误记忆、行为越权、外部副作用不可逆等等。任何一个环节失控，都可能导致系统级的灾难。</p>
+<hr>
+<h2 id="part-3">三、这东西到底是怎么起作用的？</h2>
+<p>我们用一个生活例子来拆解。</p>
+<h3>场景：让 AI Agent 帮你把 100 个 Excel 文件的数据汇总到一张总表里</h3>
+<p><strong>没有 Harness 的情况（裸模型）</strong>：</p>
+<ol>
+<li>你说：&quot;把 <code>/data/</code> 下所有 Excel 汇总&quot;</li>
+<li>模型回复：&quot;好的，我帮你写个 Python 脚本来做这件事……&quot;</li>
+<li>你复制粘贴，运行，报错——因为文件格式不统一</li>
+<li>你再问：&quot;报错了，列名不一致&quot;</li>
+<li>模型：&quot;哦，那你这样改……&quot;</li>
+<li>你改了，又报错了——有的文件是 <code>.xlsx</code>，有的是 <code>.csv</code></li>
+<li>循环 20 轮后你崩溃了</li>
+</ol>
+<p><strong>有了 Harness 的情况</strong>：</p>
+<ol>
+<li>你说同样的话</li>
+<li>Harness 启动执行循环（E），让 Agent 先 <code>ls /data/</code> 看看文件列表</li>
+<li>工具注册（T）让 Agent 能用 <code>pandas</code> 读文件，用 <code>shell</code> 跑命令</li>
+<li>Agent 发现文件格式不统一，<strong>自己改脚本、自己跑、自己看报错、自己修</strong></li>
+<li>上下文管理（C）在 Agent 读到第 87 个文件时，还记得第 1 个文件的列名映射规则</li>
+<li>状态存储（S）每完成 10 个文件存一次档——万一崩了，从断点继续，不用从头来</li>
+<li>生命周期钩子（L）确保 Agent 只在 <code>/data/</code> 和 <code>/tmp/</code> 里活动，碰不到系统配置</li>
+<li>评估接口（V）自动对比输出表和预期的 100 行，确认无误</li>
+</ol>
+<p><strong>少了你 95% 的来回沟通。</strong> 这就是 Harness 的作用。</p>
+<figure class="diagram" tabindex="0" aria-label="三、这东西到底是怎么起作用的？流程图"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496.89 553.4" width="496.89" height="553.4" style="--bg:var(--paper);--fg:var(--ink)">
+<style>
+
+  .diagram text { font-family: 'system-ui', system-ui, sans-serif; }
+  .diagram svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="diagram-2-arrow" markerWidth="8" markerHeight="5" refX="7" refY="2.5" orient="auto">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="diagram-2-arrow-start" markerWidth="8" markerHeight="5" refX="1" refY="2.5" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.5, 8 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<g class="subgraph" data-id="WithHarness" data-label="✅ 有 Harness">
+  <rect x="16" y="16" width="214.73999999999998" height="521.4" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="16" y="16" width="214.73999999999998" height="28" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="28" y="30" font-size="12" font-weight="600" fill="var(--_text-sec)" dy="4.199999999999999">✅ 有 Harness</text>
+</g>
+<g class="subgraph" data-id="NoHarness" data-label="❌ 没有 Harness">
+  <rect x="258.74" y="16" width="222.14999999999998" height="521.4" rx="0" ry="0" fill="var(--_group-fill)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <rect x="258.74" y="16" width="222.14999999999998" height="28" rx="0" ry="0" fill="var(--_group-hdr)" stroke="var(--_node-stroke)" stroke-width="1" />
+  <text x="270.74" y="30" font-size="12" font-weight="600" fill="var(--_text-sec)" dy="4.199999999999999">❌ 没有 Harness</text>
+</g>
+<polyline class="edge" data-from="A1" data-to="A2" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="123.36999999999999,96.9 123.36999999999999,144.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-2-arrow)" />
+<polyline class="edge" data-from="A2" data-to="A3" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="123.36999999999999,181.8 123.36999999999999,229.8" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-2-arrow)" />
+<polyline class="edge" data-from="A3" data-to="A4" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="123.36999999999999,266.70000000000005 123.36999999999999,314.70000000000005" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-2-arrow)" />
+<polyline class="edge" data-from="A4" data-to="A5" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="123.36999999999999,351.6 123.36999999999999,399.6" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-2-arrow)" />
+<polyline class="edge" data-from="A5" data-to="A6" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="123.36999999999999,436.5 123.36999999999999,484.5" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-2-arrow)" />
+<polyline class="edge" data-from="B1" data-to="B2" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="369.815,96.9 369.815,144.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-2-arrow)" />
+<polyline class="edge" data-from="B2" data-to="B3" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="369.815,181.8 369.815,229.8" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-2-arrow)" />
+<polyline class="edge" data-from="B3" data-to="B4" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="369.815,266.70000000000005 369.815,314.70000000000005" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-2-arrow)" />
+<polyline class="edge" data-from="B4" data-to="B5" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="369.815,351.6 369.815,399.6" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-2-arrow)" />
+<polyline class="edge" data-from="B5" data-to="B6" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="369.815,436.5 369.815,484.5" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-2-arrow)" />
+<g class="node" data-id="A1" data-label="用户：汇总100个Excel" data-shape="rectangle">
+  <rect x="32" y="60" width="182.73999999999998" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="123.36999999999999" y="78.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">用户：汇总100个Excel</text>
+</g>
+<g class="node" data-id="A2" data-label="Agent 自己看文件列表" data-shape="rectangle">
+  <rect x="32.37050000000001" y="144.9" width="181.99899999999997" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="123.36999999999999" y="163.35000000000002" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Agent 自己看文件列表</text>
+</g>
+<g class="node" data-id="A3" data-label="Agent 自己写脚本" data-shape="rectangle">
+  <rect x="47.190499999999986" y="229.8" width="152.359" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="123.36999999999999" y="248.25" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Agent 自己写脚本</text>
+</g>
+<g class="node" data-id="A4" data-label="Agent 自己跑+修bug" data-shape="rectangle">
+  <rect x="39.7805" y="314.70000000000005" width="167.17899999999997" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="123.36999999999999" y="333.15000000000003" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Agent 自己跑+修bug</text>
+</g>
+<g class="node" data-id="A5" data-label="崩溃了？从断点继续" data-shape="rectangle">
+  <rect x="35.705" y="399.6" width="175.32999999999998" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="123.36999999999999" y="418.05" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">崩溃了？从断点继续</text>
+</g>
+<g class="node" data-id="A6" data-label="✅ 完成" data-shape="rectangle">
+  <rect x="79.05349999999999" y="484.5" width="88.633" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="123.36999999999998" y="502.95" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">✅ 完成</text>
+</g>
+<g class="node" data-id="B1" data-label="用户：汇总100个Excel" data-shape="rectangle">
+  <rect x="278.445" y="60" width="182.73999999999998" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="369.815" y="78.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">用户：汇总100个Excel</text>
+</g>
+<g class="node" data-id="B2" data-label="模型给出一段代码" data-shape="rectangle">
+  <rect x="289.56" y="144.9" width="160.51" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="369.815" y="163.35000000000002" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">模型给出一段代码</text>
+</g>
+<g class="node" data-id="B3" data-label="用户复制→跑→报错" data-shape="rectangle">
+  <rect x="289.56" y="229.8" width="160.51" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="369.815" y="248.25" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">用户复制→跑→报错</text>
+</g>
+<g class="node" data-id="B4" data-label="用户：报错了，再改改" data-shape="rectangle">
+  <rect x="274.74" y="314.70000000000005" width="190.14999999999998" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="369.815" y="333.15000000000003" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">用户：报错了，再改改</text>
+</g>
+<g class="node" data-id="B5" data-label="模型再给代码→又报错" data-shape="rectangle">
+  <rect x="278.445" y="399.6" width="182.73999999999998" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="369.815" y="418.05" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">模型再给代码→又报错</text>
+</g>
+<g class="node" data-id="B6" data-label="♾️ 循环N次…" data-shape="rectangle">
+  <rect x="306.2325" y="484.5" width="127.16499999999999" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="369.815" y="502.95" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">♾️ 循环N次…</text>
+</g>
+</svg></figure><hr>
+<h2 id="part-4">四、一个数字说明一切：6.7% → 68.3%</h2>
+<p>这是 2025 年最震撼我的一张&quot;成绩单&quot;：</p>
+<p><strong>同一个 AI 模型（Grok Code Fast），运行在同样的 SWE-bench 编程基准测试上。</strong> 只改了一个变量——编辑工具的格式——成绩从 6.7% 飙升到了 68.3%。</p>
+<blockquote>
+<p>你没看错。<strong>10 倍的提升。模型一个字没变。</strong></p>
+</blockquote>
+<p>这是什么概念？相当于一个篮球运动员，没换人，只是换了一双合脚的鞋，就从场均 6.7 分打到了 68.3 分。</p>
+<p>类似案例还有：</p>
+<ul>
+<li><strong>LangChain</strong> 团队只优化了 Harness 的任务分解逻辑，Terminal-Bench 2.0 分数从 52.8% → 66.5%</li>
+<li><strong>WarpGrep</strong> 只优化了搜索工具，多个模型的平均分提升 2.1–3.7 分，同时成本降了 15.6%</li>
+<li><strong>OpenAI 自己搞 Codex</strong>，3 个工程师 + Agent，5 个月产出 100 万行代码——用的不是超级模型，是超级 Harness</li>
+</ul>
+<p>来源：<a href="https://dev.to/michaeltuszynski/the-model-doesnt-matter-the-harness-does-599">The Model Doesn't Matter. The Harness Does. — dev.to</a> | <a href="https://dev.to/alexchen31337/the-harness-problem-is-real-and-the-edit-tool-is-where-it-starts-nff">The Harness Problem Is Real — dev.to</a></p>
+<hr>
+<h2 id="part-5">五、2026 年的行业格局：神仙打架，Harness 成了主战场</h2>
+<p>如果说 2024-2025 年是&quot;卷模型&quot;的时代，那 2026 年已经正式进入&quot;卷 Harness&quot;的时代。以下是几个标志性事件：</p>
+<h3>1. OpenAI Agents SDK 彻底重写（2026 年 4 月）</h3>
+<p>OpenAI 把 Agents SDK 从&quot;聊天玩具&quot;升级到了&quot;生产级底座&quot;。核心概念就是三个词：</p>
+<blockquote>
+<p><strong>Agent = Harness（控制流） + Sandbox（沙盒执行） + 模型</strong></p>
+</blockquote>
+<p>Harness 负责调度、路由、审批、状态追踪；Sandbox 负责安全执行（容器隔离，API key 不进入沙盒）；模型只是被调用的那个&quot;大脑&quot;。一起发布了 <strong>Manifest</strong> 抽象层，让你可以在七家沙盒厂商之间任意切换。</p>
+<p>实际生产效果：<strong>FurtherAI</strong>（900 页保险记录 100% 提取成功）、<strong>Ramp</strong>（超过一半的 PR 由 Agent 创建）、<strong>Stripe</strong>（每周 1000+ Agent PR）、<strong>Tomoro AI</strong>（代码量减少 6 倍）。</p>
+<p>来源：<a href="https://dev.to/rams901/openai-agents-sdk-sandbox-execution-and-model-native-harness-in-2026-37jn">OpenAI Agents SDK Evolution — dev.to</a> | <a href="https://openai.com/index/the-next-evolution-of-the-agents-sdk/">OpenAI 官方</a></p>
+<h3>2. Anthropic 发布 Managed Agents 和 Harness 设计指南</h3>
+<p>Anthropic 在 2025 年 11 月发表了《Effective Harnesses for Long-Running Agents》，明确提出三条&quot;质量环&quot;原语：</p>
+<ol>
+<li><strong>Default-FAIL 合约</strong>：每个验收标准默认是&quot;未通过&quot;，Agent 必须自己拿出证据才能改</li>
+<li><strong>Fresh-context 评估器</strong>：一个完全没见过你的代码的独立 Agent 来审查你的工作——不吃&quot;滤镜&quot;</li>
+<li><strong>Agent 维护的交接</strong>：Agent 自己写进度笔记，下次会话无缝接续</li>
+</ol>
+<p>2026 年 3 月续篇更进一步：<strong>Harness 编码了当前模型的弱点。新模型出来后，你得删掉那些不再需要的 Harness 组件，而不是一直往上叠甲。</strong></p>
+<p>来源：<a href="https://github.com/anthropics/cwc-long-running-agents">Anthropic — cwc-long-running-agents (GitHub)</a></p>
+<h3>3. 三大云厂商全部入场</h3>
+<ul>
+<li><strong>AWS Bedrock AgentCore</strong>：3 次 API 调用部署一个 Agent，每个会话跑在独立 microVM 里 (<a href="https://aws.amazon.com/blogs/machine-learning/introducing-agentcore/">来源</a>)</li>
+<li><strong>Microsoft Foundry Agent Service</strong>：多 Harness、多模型，支持 Dockerfile 一键部署</li>
+<li><strong>华为云 Agent Harness Infra</strong>：microVM 隔离 + 快照秒级恢复，沙盒冷启动压到 100ms 以内 (<a href="https://bbs.huaweicloud.com/blogs/477464">来源</a>)</li>
+</ul>
+<h3>4. Agent Harness 自己能进化自己了</h3>
+<p>2026 年 4 月，复旦大学和北京大学联合发表了一篇论文《Agentic Harness Engineering》，展示了 Harness <strong>自主进化</strong>的能力。流程如下：Harness 正常跑任务 → 把&quot;哪里慢了、哪里错了、哪里写多了&quot;记录成结构化日志 → 另一个&quot;进化 Agent&quot; 读这些日志 → 自动修改 Harness 里的工具、中间件、记忆模块 → 再跑一轮看效果。10 轮之后，Terminal-Bench 2 pass@1 从 69.7% 涨到 77.0%，<strong>超过人类设计的 Codex CLI（71.9%）</strong>。</p>
+<p>来源：<a href="https://arxiv.org/abs/2604.25850">Agentic Harness Engineering — arXiv:2604.25850</a> | <a href="https://github.com/china-qijizhifeng/agentic-harness-engineering">代码仓库</a></p>
+<p>&lt;details&gt;
+&lt;summary&gt;点击展开：Harness 自主进化流程&lt;/summary&gt;</p>
+<figure class="diagram" tabindex="0" aria-label="五、2026 年的行业格局：神仙打架，Harness 成了主战场流程图"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 312.10375 646.2" width="312.10375" height="646.2" style="--bg:var(--paper);--fg:var(--ink)">
+<style>
+
+  .diagram text { font-family: 'system-ui', system-ui, sans-serif; }
+  .diagram svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="diagram-3-arrow" markerWidth="8" markerHeight="5" refX="7" refY="2.5" orient="auto">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="diagram-3-arrow-start" markerWidth="8" markerHeight="5" refX="1" refY="2.5" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.5, 8 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<polyline class="edge" data-from="Task" data-to="Logger" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="175.59799999999998,307.90000000000003 175.59799999999998,355.90000000000003" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-3-arrow)" />
+<polyline class="edge" data-from="Logger" data-to="Debugger" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="175.59799999999998,409.70000000000005 175.59799999999998,457.70000000000005" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-3-arrow)" />
+<polyline class="edge" data-from="Debugger" data-to="Evolution" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="175.59799999999998,511.50000000000006 175.59799999999998,547.5 145.73066666666665,547.5 145.73066666666665,559.5" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-3-arrow)" />
+<polyline class="edge" data-from="Evolution" data-to="Verify" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="80.86533333333333,559.5 80.86533333333333,547.5 50.998,547.5 50.998,343.90000000000003 88.64583333333331,343.90000000000003 88.64583333333331,69.80000000000001" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-3-arrow)" />
+<polyline class="edge" data-from="Verify" data-to="Task" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="效果变好" points="126.17983333333332,69.80000000000001 126.17983333333332,105.80000000000001 138.67725,105.80000000000001 138.67725,259 149.83433333333332,259 149.83433333333332,271" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-3-arrow)" />
+<polyline class="edge" data-from="Verify" data-to="Rollback" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="效果变差" points="163.71383333333333,69.80000000000001 163.71383333333333,105.80000000000001 212.51874999999998,105.80000000000001 212.51874999999998,186.1" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-3-arrow)" />
+<polyline class="edge" data-from="Rollback" data-to="Task" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="212.51874999999998,223 212.51874999999998,259 201.36166666666665,259 201.36166666666665,271" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-3-arrow)" />
+<g class="edge-label" data-from="Verify" data-to="Task" data-label="效果变好">
+  <rect x="105.67724999999999" y="112.80000000000001" width="65.17" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="138.26225" y="127.95000000000002" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">效果变好</text>
+</g>
+<g class="edge-label" data-from="Verify" data-to="Rollback" data-label="效果变差">
+  <rect x="179.51874999999998" y="112.80000000000001" width="65.17" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="212.10375" y="127.95000000000002" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">效果变差</text>
+</g>
+<g class="node" data-id="Task" data-label="🏃 Agent 执行任务" data-shape="rectangle">
+  <rect x="98.30699999999999" y="271" width="154.582" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="175.59799999999998" y="289.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">🏃 Agent 执行任务</text>
+</g>
+<g class="node" data-id="Logger" data-label="📋 可观测性日志
+记录：哪里慢了/错了/写多了" data-shape="rectangle">
+  <rect x="61.998" y="355.90000000000003" width="227.19999999999996" height="53.800000000000004" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="175.59799999999998" y="382.8" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)"><tspan x="175.59799999999998" dy="-3.9000000000000012">📋 可观测性日志</tspan><tspan x="175.59799999999998" dy="16.900000000000002">记录：哪里慢了/错了/写多了</tspan></text>
+</g>
+<g class="node" data-id="Debugger" data-label="🔍 Agent Debugger
+提炼关键证据，去除噪音" data-shape="rectangle">
+  <rect x="73.113" y="457.70000000000005" width="204.96999999999997" height="53.800000000000004" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="175.59799999999998" y="484.6" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)"><tspan x="175.59799999999998" dy="-3.9000000000000012">🔍 Agent Debugger</tspan><tspan x="175.59799999999998" dy="16.900000000000002">提炼关键证据，去除噪音</tspan></text>
+</g>
+<g class="node" data-id="Evolution" data-label="🧬 进化 Agent
+读日志→改 Harness 组件
+并预测改了什么" data-shape="rectangle">
+  <rect x="16" y="559.5" width="194.59599999999998" height="70.7" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="113.29799999999999" y="594.85" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)"><tspan x="113.29799999999999" dy="-12.350000000000001">🧬 进化 Agent</tspan><tspan x="113.29799999999999" dy="16.900000000000002">读日志→改 Harness 组件</tspan><tspan x="113.29799999999999" dy="16.900000000000002">并预测改了什么</tspan></text>
+</g>
+<g class="node" data-id="Verify" data-label="✅ 下一轮验证
+对比预测 vs 实际" data-shape="rectangle">
+  <rect x="51.11183333333332" y="16" width="150.136" height="53.800000000000004" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="126.17983333333332" y="42.900000000000006" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)"><tspan x="126.17983333333332" dy="-3.9000000000000012">✅ 下一轮验证</tspan><tspan x="126.17983333333332" dy="16.900000000000002">对比预测 vs 实际</tspan></text>
+</g>
+<g class="node" data-id="Rollback" data-label="↩️ 回滚改动" data-shape="rectangle">
+  <rect x="149.67725" y="186.1" width="125.68299999999999" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="212.51874999999998" y="204.55" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">↩️ 回滚改动</text>
+</g>
+</svg></figure><p>&lt;/details&gt;</p>
+<hr>
+<h2 id="part-6">六、开源社区的一股清流：OpenHarness</h2>
+<p>最后给大家介绍一个开源项目——<strong>OpenHarness</strong>，由香港大学数据科学实验室（HKUDS）开发。</p>
+<p>这个项目最酷的地方在于：只有 <strong>11,733 行 TypeScript 代码</strong>，比 Claude Code 轻量 44 倍，却提供了一套完整的 Harness 能力——包括流式工具调用循环、并行工具执行、成本统计、按需技能加载、持久化记忆系统、上下文压缩、会话恢复，以及多级权限控制。</p>
+<p>为什么推荐这个？因为对于大多数想入门 Agent 开发的团队来说，不需要一上来就去啃 50 多万行代码的庞然大物。OpenHarness 就像一辆把发动机拆给你看的教学车——你不仅能看到&quot;怎么跑&quot;，还能理解&quot;为什么这样跑&quot;。</p>
+<hr>
+<h2 id="part-7">七、我的思考：Harness 才是 AI 落地真正的&quot;胜负手&quot;</h2>
+<p>聊到这里，我想分享几个可能有点反直觉的观点。</p>
+<h3>1. 未来 AI 应用的核心壁垒，既不是模型，也不是数据</h3>
+<p>这背后的逻辑其实很简单。Gartner 预测，到 2026 年底，40% 的企业应用将集成任务专用 AI Agent，比 2025 年的不到 5% 是一个爆炸式的增长。但 Gartner 同时还预测，80% 的 AI Agent 实现时间将消耗在数据工程和治理上，而不是框架配置本身。</p>
+<p>这意味着什么？当每个企业都接入差不多的模型、使用差不多的工具时，真正拉开差距的是你能不能稳定、安全、高效地把 Agent 的能力释放出来。Pi Research 那个 6.7% → 68.3% 的实验给了我们一个铁证：<strong>当模型趋同时，Harness 就是护城河。</strong></p>
+<h3>2. 回想几年前的 MLOps——历史正在重演</h3>
+<p>当年行业在&quot;这模型多牛逼&quot;的喧嚣中撞了南墙，才开始意识到：真正可用的 ML 系统，不是模型训练脚本，而是围绕数据、训练、部署、监控、反馈建立起来的完整工程链路。</p>
+<p>今天，Agent Harness 正在让我们意识到另一件事：<strong>真正可用的 Agent，不是 Prompt + Model，而是围绕上下文、工具、记忆、执行控制和治理建立起来的完整运行体系。</strong></p>
+<p>2026 年被业界视为 AI 产业的真正分水岭，行业焦点已从模型参数竞争转向 Agent Harness 的构建，标志着 AI 应用从经验主义走向确定性工程的工业化阶段。</p>
+<h3>3. 但是 Harness 本身也在商品化</h3>
+<p>CrewAI 创始人在 2025 年写了一篇文章，标题就叫《Agent Harnesses are Dead, Long Live Agent Harnesses》。观点很有意思：OpenAI、Anthropic 这些模型厂商正在向上吸收 Harness 层，第三方框架的生存空间在被挤压。AWS 已经把 Agent 部署压缩到 3 行 API——这意味着 Harness 正在从&quot;需要自己造&quot;变成&quot;基础设施的一部分&quot;。</p>
+<p>来源：<a href="https://crewai.com/blog/agent-harnesses-are-dead">Agent Harnesses are Dead — CrewAI</a></p>
+<h3>4. 最深的感想：好的 Harness 是&quot;知道自己会犯错&quot;的设计</h3>
+<p>Anthropic 的 Default-FAIL 合约给了我很大启发。与其假设 Agent 天生靠谱，不如从一开始就设计成&quot;默认不通过，拿证据来推翻&quot;。这种<strong>反直觉的防御性工程思维</strong>，可能才是 Harness 真正的精髓——它不是让 Agent 更聪明，而是让 Agent 的失败可控。</p>
+<p>如果把 AI 比作一匹千里马，模型就是马本身，而 Harness 就是缰绳、马鞍、马镫和骑手的全套装备。没有好装备，最野的野马也只能在草原上自己跑着玩，永远拉不动车。</p>
+<hr>
+<h2 id="part-8">八、总结</h2>
+<div class="scroll-table" tabindex="0"><table><thead>
+<tr>
+<th>问题</th>
+<th>答案</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Agent Harness 是什么？</strong></td>
+<td>包装在 AI 模型外面的运行时框架，管理执行循环、工具、记忆、状态、安全、评估</td>
+</tr>
+<tr>
+<td><strong>为什么重要？</strong></td>
+<td>同一个模型，好的 Harness vs 差的 Harness，成绩可以差 10 倍</td>
+</tr>
+<tr>
+<td><strong>谁在搞？</strong></td>
+<td>OpenAI、Anthropic、AWS、Microsoft、华为都在重金投入</td>
+</tr>
+<tr>
+<td><strong>趋势是什么？</strong></td>
+<td>从&quot;自己造 Harness&quot;到&quot;Harness 即服务&quot;；从&quot;人写 Harness&quot;到&quot;Harness 自己进化&quot;</td>
+</tr>
+<tr>
+<td><strong>普通开发者该关心什么？</strong></td>
+<td>选 Agent 框架时，别只看&quot;支持什么模型&quot;，要看&quot;Harness 的完备度&quot;——特别是工具设计、错误恢复、上下文管理这三项</td>
+</tr>
+</tbody>
+</table></div><blockquote>
+<p><strong>一句话结论：决定 AI Agent 能不能在真实生产环境中跑起来的，从来不是模型有多聪明，而是 Harness 有多稳固。</strong></p>
+</blockquote>
+<div class="scroll-table" tabindex="0"><table><thead>
+<tr>
+<th>Agent Harness</th>
+<th>关注点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>执行循环</td>
+<td>观察、思考、行动，终止条件，错误恢复</td>
+</tr>
+<tr>
+<td>工具注册</td>
+<td>工具目录与路由，Schema 校验，编辑格式</td>
+</tr>
+<tr>
+<td>上下文管理</td>
+<td>窗口压缩，关键信息检索，长对话续接</td>
+</tr>
+<tr>
+<td>状态存储</td>
+<td>跨会话持久化，崩溃恢复，断点续跑</td>
+</tr>
+<tr>
+<td>生命周期钩子</td>
+<td>认证与权限，日志与追踪，安全护栏</td>
+</tr>
+<tr>
+<td>评估接口</td>
+<td>轨迹评估，成功信号，可观测性</td>
+</tr>
+</tbody>
+</table></div><hr>
+<h2 id="part-9">九、引用来源</h2>
+<ol>
+<li>Agent Harness 六元组综述论文：<a href="https://huggingface.co/datasets/GloriaaaM/LLM-Agent-Harness-Survey">LLM-Agent-Harness-Survey — Hugging Face Datasets</a></li>
+<li>Grok Code Fast 编辑格式实验 — 6.7%→68.3%：<a href="https://dev.to/michaeltuszynski/the-model-doesnt-matter-the-harness-does-599">The Model Doesn't Matter. The Harness Does. — dev.to</a></li>
+<li>Hasline 编辑格式详细对比：<a href="https://dev.to/alexchen31337/the-harness-problem-is-real-and-the-edit-tool-is-where-it-starts-nff">The Harness Problem Is Real — Alex Chen, dev.to</a></li>
+<li>OpenAI Agents SDK 架构重写（2026.04）：<a href="https://dev.to/rams901/openai-agents-sdk-sandbox-execution-and-model-native-harness-in-2026-37jn">OpenAI Agents SDK Evolution — dev.to</a> | <a href="https://openai.com/index/the-next-evolution-of-the-agents-sdk/">OpenAI 官方</a></li>
+<li>Anthropic Harness 设计方法论：<a href="https://github.com/anthropics/cwc-long-running-agents">cwc-long-running-agents — GitHub</a> | <a href="https://blog.csdn.net/Jas000/article/details/156465105">Effective Harnesses for Long-Running Agents 中文翻译</a></li>
+<li>Agentic Harness Engineering（Harness 自主进化）：<a href="https://arxiv.org/abs/2604.25850">arXiv:2604.25850</a> | <a href="https://github.com/china-qijizhifeng/agentic-harness-engineering">代码仓库</a></li>
+<li>CrewAI — Agent Harnesses are Dead：<a href="https://crewai.com/blog/agent-harnesses-are-dead">CrewAI Blog</a></li>
+<li>云原生 Agent Harness Infra（华为云）：<a href="https://bbs.huaweicloud.com/blogs/477464">华为云博客</a></li>
+<li>AWS Bedrock AgentCore Managed Harness：<a href="https://aws.amazon.com/blogs/machine-learning/introducing-agentcore/">AWS Blog</a> | <a href="https://www.forbes.com/sites/janakirammsv/2026/04/26/aws-cuts-ai-agent-setup-to-3-api-calls-in-agentcore-update/">Forbes 报道</a></li>
+<li>OpenAI Codex + GPT-5.4 大规模部署：<a href="https://m.36kr.com/p/3769362731467272">36氪报道</a></li>
+<li>从零设计生产级 Multi-Agent Harness：<a href="https://cloud.tencent.com/developer/article/2666754">腾讯云开发者</a></li>
+<li>Harness Engineering：AI Agent 落地企业的工程化核心：<a href="https://zhuanlan.zhihu.com/p/2025639164599608541">知乎专栏</a></li>
+<li>6.7%→68.3% Harness Engineering 六大支柱：<a href="https://cloud.tencent.com/developer/article/2660978">腾讯云开发者</a></li>
+</ol>
+<hr>
+<p><em>撰写日期：2026 年 5 月 19 日</em>
+<em>声明：本文基于公开论文、官方博客及新闻报道撰写，所有引用均已标注原链接。数据截至 2026 年 5 月。</em></p>
+</div>
+    <a class="up-link" href="#top"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg>回到顶部</a>
+    <aside class="related"><h2>继续阅读</h2><a href="/blog/checkpoints/">给长任务留一个断点<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a href="/blog/traces/">一条有用的失败日志<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a></aside>
+  </article></main>
+    <aside class="right"><nav class="board" aria-label="站点导航">
+    <div class="board-head"><svg class="icon train" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14m-7 0V6M5 6h14M8 18l-3 4m11-4 3 4m-12-2h10M8.5 14.5h1m5 0h1"/></svg><span>JHYST.GITHUB.IO</span><time id="clock" title="本地时间">--:--:--</time></div>
+    <div class="board-body">
+      <div class="section-label">ARRIVALS 到达</div>
+      <div class="board-row arrival"><i></i>本站 · 阅读<span class="dots"></span><span id="arrived">ARR --:--</span></div>
+    </div>
+    <div class="board-body">
+      <div class="section-label">DEPARTURES 出发</div>
+      <a class="board-row" href="/">首页<span class="dots"></span><span>HOME</span><svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a class="board-row" href="/blog/">文章归档<span class="dots"></span><span>BLOG</span><svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a class="board-row" href="/tags/">标签索引<span class="dots"></span><span>TAGS</span><svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a class="board-row" href="https://github.com/JHYST" target="_blank" rel="noopener noreferrer">GitHub<span class="dots"></span><span>CODE</span><svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
+  </nav><nav aria-label="本页目录" class="toc"><h2>On this page</h2>
+    <a href="#part-1">一、Agent Harness 是什么鬼？</a><a href="#part-2">二、为什么&quot;能跑&quot;不等于&quot;能用&quot;？</a><a href="#part-3">三、这东西到底是怎么起作用的？</a><a href="#part-4">四、一个数字说明一切：6.7% → 68.3%</a><a href="#part-5">五、2026 年的行业格局：神仙打架，Harness 成了主战场</a><a href="#part-6">六、开源社区的一股清流：OpenHarness</a><a href="#part-7">七、我的思考：Harness 才是 AI 落地真正的&quot;胜负手&quot;</a><a href="#part-8">八、总结</a><a href="#part-9">九、引用来源</a>
+    <a class="up-link" href="#top"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg>回到顶部</a></nav></aside>
+    <footer><span>© 2026 JHYST</span><a href="/">首页</a><a href="/blog/">文章</a><a href="/tags/">标签</a><a href="/feed.xml">RSS</a></footer>
+  </div>
+  <dialog id="search" aria-label="站内搜索">
+    <div class="search-bar">
+      <svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg><input type="search" autocomplete="off" aria-label="搜索文章、笔记和标签" placeholder="搜索文章、笔记和标签…" autofocus>
+      <button class="tool" aria-label="关闭搜索" data-close><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5 19 19M19 5 5 19"/></svg></button>
+    </div>
+    <div id="status" role="status"></div>
+    <div id="results"></div>
+  </dialog>
+  <dialog id="menu" aria-label="目录">
+    <div class="menu-heading"><a href="/" class="wordmark">JHYST</a><button class="tool" aria-label="关闭目录" data-close><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5 19 19M19 5 5 19"/></svg></button></div>
+    <nav class="mobile-links"><a href="/">首页</a><a href="/blog/">文章归档</a><a href="/tags/">标签索引</a><a href="https://github.com/JHYST" target="_blank" rel="noopener noreferrer">GitHub<svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav>
+    <nav class="listing" aria-label="移动端文章目录"><section><h2><svg class="icon book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2.5-6.5-3-10-2v15c3.5-1 7-.5 10 2 3-2.5 6.5-3 10-2V4c-3.5-1-7-.5-10 2v15"/></svg>Selected Writing</h2>
+    <ul><li>
+    <a href="/blog/agent-harness/" aria-current="page">Agent Harness 到底是什么？</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li><li>
+    <a href="/blog/gepa/">GEPA：让 Agent 从错题中学习</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li></ul></section>
+  <section><h2><svg class="icon notes" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4H6a2 2 0 0 0-2 2v14h12l4-4V8M16 20v-4h4M10 10l9-9 3 3-9 9-4 1z"/></svg>Recent Notes</h2>
+    <ul><li>
+    <a href="/blog/checkpoints/">给长任务留一个断点</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/prompt-tests/">改完提示词，先跑这三条用例</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/traces/">一条有用的失败日志</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li></ul></section>
+  <a class="all-posts" href="/blog/">全部文章与笔记<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a></nav>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,1045 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GEPA：让 Agent 从错题中学习 · JHYST</title>
+  <meta name="description" content="读 GEPA 这篇论文。把模型答错的题、出错的步骤和评测反馈放在一起，试着找到更好的提示词。">
+  <meta name="author" content="JHYST">
+  <link rel="canonical" href="https://jhyst.github.io/blog/gepa/">
+  <meta property="og:url" content="https://jhyst.github.io/blog/gepa/">
+  <meta property="og:title" content="GEPA：让 Agent 从错题中学习 · JHYST">
+  <meta property="og:description" content="读 GEPA 这篇论文。把模型答错的题、出错的步骤和评测反馈放在一起，试着找到更好的提示词。">
+  <meta property="og:image" content="https://jhyst.github.io/assets/day.webp">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="/assets/train.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="JHYST">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch{}</script>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/site.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">跳到正文</a>
+  <div class="layout">
+    <aside class="left"><header class="site-header">
+    <a href="/" class="wordmark" aria-label="JHYST 首页">JHYST</a>
+    <button class="tool" id="open-search" aria-label="搜索文章" title="搜索文章 (⌘ / Ctrl + K)"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg></button>
+    <button class="tool" id="theme" aria-label="切换主题" title="切换主题"><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2M4.2 19.8l2.2-2.2M17.6 6.4l2.2-2.2"/></svg><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13.1A9.2 9.2 0 1 1 10.9 3 7.3 7.3 0 0 0 21 13.1Z"/></svg></button>
+    <button class="tool" id="open-menu" aria-label="打开目录" aria-controls="menu"><svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  </header>
+  <nav class="listing" aria-label="文章目录"><section><h2><svg class="icon book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2.5-6.5-3-10-2v15c3.5-1 7-.5 10 2 3-2.5 6.5-3 10-2V4c-3.5-1-7-.5-10 2v15"/></svg>Selected Writing</h2>
+    <ul><li>
+    <a href="/blog/agent-harness/">Agent Harness 到底是什么？</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li><li>
+    <a href="/blog/gepa/" aria-current="page">GEPA：让 Agent 从错题中学习</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li></ul></section>
+  <section><h2><svg class="icon notes" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4H6a2 2 0 0 0-2 2v14h12l4-4V8M16 20v-4h4M10 10l9-9 3 3-9 9-4 1z"/></svg>Recent Notes</h2>
+    <ul><li>
+    <a href="/blog/checkpoints/">给长任务留一个断点</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/prompt-tests/">改完提示词，先跑这三条用例</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/traces/">一条有用的失败日志</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li></ul></section>
+  <a class="all-posts" href="/blog/">全部文章与笔记<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a></nav></aside>
+    <main id="main"><article class="reading">
+    <a class="back-link" href="/blog/"><svg class="icon back" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12H4m6-6-6 6 6 6"/></svg>文章归档</a>
+    <h1>GEPA：让 Agent 从错题中学习</h1>
+    <div class="byline"><time datetime="2026-05-19">2026年5月19日</time> · 约 22 分钟 · <a href="https://github.com/JHYST/AI-/blob/main/GEPA_科普解读_从QA到博客推文.md" target="_blank" rel="noopener noreferrer">原稿<svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+    <div class="tags"><a href="/tags/#AI-Agent">#AI Agent</a> <a href="/tags/#%E8%AE%BA%E6%96%87%E9%98%85%E8%AF%BB">#论文阅读</a> <a href="/tags/#Prompt">#Prompt</a></div>
+<details class="inline-toc"><summary>本页目录</summary><nav aria-label="本页目录" class="toc"><h2>On this page</h2>
+    <a href="#part-1">0. 先说结论</a><a href="#part-2">1. 它想解决什么问题？</a><a href="#part-3">2. GEPA 到底是什么？</a><a href="#part-4">3. GEPA 的核心流程</a><a href="#part-5">4. 第一个关键点：Reflective Prompt Mutation</a><a href="#part-6">5. 第二个关键点：Pareto Candidate Selection</a><a href="#part-7">6. 什么是 Dpareto 和分数矩阵？</a><a href="#part-8">7. 什么是“多候选搜索树”？</a><a href="#part-9">8. 如果系统有多个 Prompt，优化路径是什么样？</a><a href="#part-10">9. 如果只有一个 Prompt 呢？</a><a href="#part-11">10. 每次到底优化哪个模块？</a><a href="#part-12">11. 这一套需要几个模型？</a><a href="#part-13">12. GEPA 和 RL 的差别</a><a href="#part-14">13. 实验结果怎么理解？</a><a href="#part-15">14. GEPA 对 Agent 工程最大的启发</a><a href="#part-16">15. 用客服 Agent 举一个完整例子</a><a href="#part-17">16. 这篇论文和“人类 PE 经验”的关系</a><a href="#part-18">17. 它的局限是什么？</a><a href="#part-19">18. 从产业角度看，GEPA 为什么重要？</a><a href="#part-20">19. 最后用一句话总结 GEPA</a>
+    <a class="up-link" href="#top"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg>回到顶部</a></nav></details>
+    <div class="prose"><blockquote>
+<p>论文：<strong>GEPA: Reflective Prompt Evolution Can Outperform Reinforcement Learning</strong><br>
+论文链接：<a href="https://arxiv.org/abs/2507.19457">https://arxiv.org/abs/2507.19457</a><br>
+核心关键词：Prompt Optimization、Agent、Reflection、Pareto Search、GRPO、MIPROv2、Compound AI System</p>
+</blockquote>
+<hr>
+<h2 id="part-1">0. 先说结论</h2>
+<p>这篇论文提出了一个非常工程化、非常 Agent 时代的观点：</p>
+<p><strong>很多 Agent 系统的问题，不一定非得动模型权重。
+把执行轨迹、错误反馈、评测结果变成文字，让模型自己反思并改 Prompt，就可能用更少的 rollout 获得很大的效果提升。</strong></p>
+<p>论文把这个方法叫 <strong>GEPA</strong>，全称可以理解为 <strong>Genetic-Pareto Prompt Evolution</strong>。</p>
+<p>一句人话版：</p>
+<blockquote>
+<p>GEPA 就像一个自动化的 Prompt 工程师。
+它会看 badcase，看模型哪里错了，然后把错误经验总结成规则，写回 Prompt。
+同时它会保留多个&quot;在局部场景表现很好&quot;的 Prompt 分支，最后再从中选整体最强的——不只盯着当前平均分最高的那个。</p>
+</blockquote>
+<p>这和我们平时做 Agent badcase 优化很像：</p>
+<pre><code class="language-text">线上 Agent 出错
+↓
+看日志 / 工具调用 / 模型输出 / 用户反馈
+↓
+判断错在 Planner、RAG、工具选择、还是 Speaker
+↓
+改 Prompt
+↓
+重新评测
+↓
+如果有效就保留
+</code></pre>
+<p>GEPA 做的事，本质上就是把这个流程自动化、系统化。</p>
+<hr>
+<h2 id="part-2">1. 它想解决什么问题？</h2>
+<p>现在很多 AI Agent 已经不是一个简单的 Prompt 了，而是一套复杂系统。</p>
+<p>比如一个客服 Agent 可能是：</p>
+<pre><code class="language-text">用户问题
+↓
+Planner 判断意图、选择工具
+↓
+商品识别 / 门店识别 / RAG 检索 / SOP 流程
+↓
+Speaker 生成最终话术
+↓
+回复用户
+</code></pre>
+<p>这里面有很多模块，每个模块可能都有自己的 Prompt。</p>
+<p>传统优化方法有几种：</p>
+<p>第一种是人工改 Prompt。<br>
+优点是可控，缺点是慢，很吃经验。</p>
+<p>第二种是 Prompt Search / Few-shot Search。<br>
+优点是自动化一点，缺点是很多时候比较黑盒，不一定理解为什么错。</p>
+<p>第三种是 RL，比如 GRPO。<br>
+优点是能真正更新模型策略，缺点是 rollout 成本高，而且很多时候只利用了一个稀疏分数，比如“对/错”“得几分”。</p>
+<p>GEPA 的作者认为，这里面有一个很大的浪费：</p>
+<p><strong>Agent 执行过程中其实有大量自然语言信息：reasoning、tool call、tool output、错误原因、评测反馈、编译报错、单测失败信息。<br>
+这些东西比一个 0/1 reward 更有信息量。</strong></p>
+<p>普通 RL 像是老师只告诉你：</p>
+<pre><code class="language-text">这题错了，0 分。
+</code></pre>
+<p>GEPA 更像是老师告诉你：</p>
+<pre><code class="language-text">你这题错在第二跳检索 query 太泛了。
+你只是复述了原问题，没有根据第一跳 summary 找缺失实体。
+下次 Prompt 里要明确要求模型找“第一跳没覆盖、但被 summary 暗示的信息”。
+</code></pre>
+<p>这就是 GEPA 的出发点。</p>
+<hr>
+<h2 id="part-3">2. GEPA 到底是什么？</h2>
+<p>GEPA 是一个 <strong>Prompt 优化器</strong>。</p>
+<p>它不改模型权重，只改 Prompt。</p>
+<p>更具体一点，它优化的是：</p>
+<blockquote>
+<p>一个包含一个或多个 LLM Prompt 的 AI 系统。</p>
+</blockquote>
+<p>论文里把这种系统叫 <strong>compound AI system</strong>，也就是复合型 AI 系统。</p>
+<p>比如：</p>
+<pre><code class="language-text">系统 S = A 模块 + B 模块 + C 模块 + D 模块
+
+A = Planner Prompt
+B = Query Generator Prompt
+C = RAG Answer Prompt
+D = Speaker Prompt
+</code></pre>
+<p>每个模块都是一次 LLM 调用，每个模块都有自己的 Prompt。</p>
+<p>所以 GEPA 优化的对象不是“一个孤立 Prompt”，而可能是一整套 Prompt 配置。</p>
+<p>例如：</p>
+<pre><code class="language-text">S0 = A0 + B0 + C0 + D0
+S1 = A1 + B0 + C0 + D0
+S2 = A0 + B1 + C0 + D0
+S3 = A1 + B1 + C0 + D0
+</code></pre>
+<p>每个 <code>S</code> 都是一套完整的 Agent 系统配置。</p>
+<hr>
+<h2 id="part-4">3. GEPA 的核心流程</h2>
+<p>先看一张总流程图。</p>
+<figure class="diagram" tabindex="0" aria-label="3. GEPA 的核心流程流程图"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 441.707 1032.3199999999997" width="441.707" height="1032.3199999999997" style="--bg:var(--paper);--fg:var(--ink)">
+<style>
+
+  .diagram text { font-family: 'system-ui', system-ui, sans-serif; }
+  .diagram svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="diagram-1-arrow" markerWidth="8" markerHeight="5" refX="7" refY="2.5" orient="auto">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="diagram-1-arrow-start" markerWidth="8" markerHeight="5" refX="1" refY="2.5" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.5, 8 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<polyline class="edge" data-from="A" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="124.70850000000002,591.8199999999999 124.70850000000002,615.8199999999999 231.37525,615.8199999999999 231.37525,639.8199999999999" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-1-arrow)" />
+<polyline class="edge" data-from="B" data-to="C" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="231.37525,676.7199999999999 231.37525,724.7199999999999" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-1-arrow)" />
+<polyline class="edge" data-from="C" data-to="D" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="231.37525,761.6199999999999 231.37525,809.6199999999999" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-1-arrow)" />
+<polyline class="edge" data-from="D" data-to="E" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="231.37525,846.5199999999999 231.37525,894.5199999999999" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-1-arrow)" />
+<polyline class="edge" data-from="E" data-to="F" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="231.37525,931.4199999999998 231.37525,967.4199999999998 196.90058333333332,967.4199999999998 196.90058333333332,979.4199999999998" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-1-arrow)" />
+<polyline class="edge" data-from="F" data-to="G" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="121.16725000000001,979.4199999999998 121.16725000000001,967.4199999999998 16.04000000000002,967.4199999999998 16.04000000000002,88.9 139.3595,88.9 139.3595,52.900000000000006" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-1-arrow)" />
+<polyline class="edge" data-from="G" data-to="H" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="182.73583333333335,52.900000000000006 182.73583333333335,88.9 214.52766666666668,88.9 214.52766666666668,100.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-1-arrow)" />
+<polyline class="edge" data-from="H" data-to="I" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="否" points="182.541,260.8333333333333 182.541,389.71999999999997 150.09791666666666,389.71999999999997 150.09791666666666,470.02" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-1-arrow)" />
+<polyline class="edge" data-from="H" data-to="J" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="是" points="246.51433333333335,260.8333333333333 246.51433333333335,304.82 338.042,304.82 338.04200000000003,385.12" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-1-arrow)" />
+<polyline class="edge" data-from="J" data-to="K" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="338.04200000000003,422.02 338.04200000000003,470.02" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-1-arrow)" />
+<polyline class="edge" data-from="K" data-to="L" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="338.04200000000003,506.91999999999996 338.04200000000003,554.92" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-1-arrow)" />
+<polyline class="edge" data-from="L" data-to="B" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="338.04200000000003,591.8199999999999 338.04200000000003,615.8199999999999 231.37525,615.8199999999999 231.37525,639.8199999999999" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-1-arrow)" />
+<g class="edge-label" data-from="H" data-to="I" data-label="否">
+  <rect x="135.09791666666666" y="396.71999999999997" width="29.53" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="149.86291666666665" y="411.86999999999995" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">否</text>
+</g>
+<g class="edge-label" data-from="H" data-to="J" data-label="是">
+  <rect x="323.042" y="311.82" width="29.53" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="337.80699999999996" y="326.96999999999997" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">是</text>
+</g>
+<g class="node" data-id="A" data-label="初始系统 Prompt 配置 S0" data-shape="rectangle">
+  <rect x="27.04000000000002" y="554.92" width="195.337" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="124.70850000000002" y="573.37" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">初始系统 Prompt 配置 S0</text>
+</g>
+<g class="node" data-id="B" data-label="从候选池里选一个父系统 S" data-shape="rectangle">
+  <rect x="123.33275" y="639.8199999999999" width="216.08499999999998" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="231.37525" y="658.27" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">从候选池里选一个父系统 S</text>
+</g>
+<g class="node" data-id="C" data-label="选择一个要优化的模块" data-shape="rectangle">
+  <rect x="136.30025" y="724.7199999999999" width="190.14999999999998" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="231.37525" y="743.17" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">选择一个要优化的模块</text>
+</g>
+<g class="node" data-id="D" data-label="抽一个 minibatch 跑任务" data-shape="rectangle">
+  <rect x="136.30025" y="809.6199999999999" width="190.14999999999998" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="231.37525" y="828.0699999999999" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">抽一个 minibatch 跑任务</text>
+</g>
+<g class="node" data-id="E" data-label="收集 trace / score / feedback" data-shape="rectangle">
+  <rect x="125.55574999999999" y="894.5199999999999" width="211.639" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="231.37525" y="912.9699999999999" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">收集 trace / score / feedback</text>
+</g>
+<g class="node" data-id="F" data-label="Reflection LM 反思并改 Prompt" data-shape="rectangle">
+  <rect x="45.43391666666669" y="979.4199999999998" width="227.19999999999996" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="159.03391666666667" y="997.8699999999999" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">Reflection LM 反思并改 Prompt</text>
+</g>
+<g class="node" data-id="G" data-label="得到新系统 S'" data-shape="rectangle">
+  <rect x="95.98316666666666" y="16" width="130.12900000000002" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="161.04766666666666" y="34.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">得到新系统 S&#39;</text>
+</g>
+<g class="node" data-id="H" data-label="S' 在 minibatch 上
+是否比父系统更好?" data-shape="diamond">
+  <polygon points="214.52766666666668,100.90000000000002 310.48766666666666,196.86 214.52766666666668,292.82 118.56766666666668,196.86" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="214.52766666666668" y="196.86" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)"><tspan x="214.52766666666668" dy="-3.9000000000000012">S&#39; 在 minibatch 上</tspan><tspan x="214.52766666666668" dy="16.900000000000002">是否比父系统更好?</tspan></text>
+</g>
+<g class="node" data-id="I" data-label="丢弃 S'" data-shape="rectangle">
+  <rect x="107.26341666666667" y="470.02" width="85.66900000000001" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="150.09791666666666" y="488.46999999999997" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">丢弃 S&#39;</text>
+</g>
+<g class="node" data-id="J" data-label="加入候选池" data-shape="rectangle">
+  <rect x="280.017" y="385.12" width="116.05" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="338.042" y="403.57" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">加入候选池</text>
+</g>
+<g class="node" data-id="K" data-label="在 Dpareto 上打分" data-shape="rectangle">
+  <rect x="261.492" y="470.02" width="153.1" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="338.04200000000003" y="488.46999999999997" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">在 Dpareto 上打分</text>
+</g>
+<g class="node" data-id="L" data-label="更新 Pareto 分数矩阵" data-shape="rectangle">
+  <rect x="250.377" y="554.92" width="175.32999999999998" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="338.04200000000003" y="573.37" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">更新 Pareto 分数矩阵</text>
+</g>
+</svg></figure><p>拆成人话就是：</p>
+<ol>
+<li>先拿当前 Prompt 跑一小批样本；</li>
+<li>收集模型执行过程，包括输出、reasoning、工具调用、工具返回、最终得分、错误反馈；</li>
+<li>让一个反思模型看这些 badcase；</li>
+<li>反思模型生成新版 Prompt；</li>
+<li>用新版 Prompt 再跑同一批样本；</li>
+<li>如果新版 Prompt 比旧版好，就加入候选池；</li>
+<li>再用一个固定的小验证集 <code>Dpareto</code> 给它打分；</li>
+<li>后续继续从候选池里挑有潜力的 Prompt 分支优化。</li>
+</ol>
+<hr>
+<h2 id="part-5">4. 第一个关键点：Reflective Prompt Mutation</h2>
+<p>GEPA 的第一块核心是 <strong>反思式 Prompt 更新</strong>。</p>
+<p>它让模型看真实失败案例，然后总结规则——相比随机改或者简单替换几个词，这种方式更有针对性。</p>
+<p>比如一个多跳问答任务。</p>
+<p>原始 Prompt 可能很短：</p>
+<pre><code class="language-text">给定 question 和 summary_1，生成 query。
+</code></pre>
+<p>这个 Prompt 太抽象了。模型可能不知道第二跳 query 到底应该干什么。</p>
+<p>它可能生成一个很泛的 query，只是复述原问题。</p>
+<p>GEPA 跑完一批样本后，反馈可能显示：</p>
+<pre><code class="language-text">错误原因：
+模型没有利用 summary_1 中的新实体。
+第二跳 query 只是重复了原始问题。
+导致检索不到真正需要的补充信息。
+</code></pre>
+<p>Reflection LM 看到这些反馈后，会把 Prompt 改成更明确的版本：</p>
+<pre><code class="language-text">生成第二跳检索 query。
+注意：第一跳已经检索过原始问题了，不用再复述原问题。
+应该根据 summary_1 找出第一跳没有覆盖、但回答问题所需的缺失实体或属性。
+如果 summary_1 暗示了一个更大的地区、专辑、人物关系，围绕这个缺失信息生成 query。
+</code></pre>
+<p>GEPA 最像人类 Prompt 工程师的地方就在这里：把 badcase 经验写进 Prompt，不依赖黑盒参数学习。</p>
+<hr>
+<h2 id="part-6">5. 第二个关键点：Pareto Candidate Selection</h2>
+<p>GEPA 的第二块核心是：<strong>不要贪心地只保留当前平均分最高的 Prompt。</strong></p>
+<p>普通贪心搜索可能是：</p>
+<pre><code class="language-text">谁平均分最高？
+继续优化谁。
+</code></pre>
+<p>GEPA 不是这样。</p>
+<p>它会问：</p>
+<pre><code class="language-text">谁在某些样本上表现最好？
+谁掌握了某种局部有效的策略？
+</code></pre>
+<p>举个例子。</p>
+<p>假设我们有 5 个样本：</p>
+<pre><code class="language-text">d1：多跳检索题
+d2：多跳检索题
+d3：格式遵循题
+d4：隐私改写题
+d5：数学推理题
+</code></pre>
+<p>有三个候选 Prompt：</p>
+<div class="scroll-table" tabindex="0"><table><thead>
+<tr>
+<th>候选</th>
+<th style="text-align:right">d1</th>
+<th style="text-align:right">d2</th>
+<th style="text-align:right">d3</th>
+<th style="text-align:right">d4</th>
+<th style="text-align:right">d5</th>
+<th style="text-align:right">平均分</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P1：检索强化版</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0.6</td>
+</tr>
+<tr>
+<td>P2：格式/隐私强化版</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0.6</td>
+</tr>
+<tr>
+<td>P3：均衡版</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0.6</td>
+</tr>
+</tbody>
+</table></div><p>如果只看平均分，三者一样。</p>
+<p>但从局部看：</p>
+<pre><code class="language-text">P1 擅长检索题
+P2 擅长格式和隐私题
+P3 比较均衡
+</code></pre>
+<p>GEPA 会保留这些在局部有优势的候选，而不是过早丢掉它们。</p>
+<p>因为未来某个分支可能继续进化，最后变成全局更强的 Prompt。</p>
+<p>这就是所谓的 <strong>Pareto frontier</strong>。</p>
+<hr>
+<h2 id="part-7">6. 什么是 Dpareto 和分数矩阵？</h2>
+<p><code>Dpareto</code> 可以理解成 GEPA 用来管理候选池的一小块固定验证集。</p>
+<p>它和每轮临时抽的 minibatch 不一样，也和最终 test set 不是一回事。</p>
+<p>它的作用是：</p>
+<blockquote>
+<p>用同一批固定样本，比较不同候选 Prompt 在不同任务上的表现。</p>
+</blockquote>
+<p>假设 <code>Dpareto</code> 有 5 个样本：</p>
+<pre><code class="language-text">d1, d2, d3, d4, d5
+</code></pre>
+<p>候选池里有 4 个系统：</p>
+<pre><code class="language-text">S0, S1, S2, S3
+</code></pre>
+<p>GEPA 会记录一个矩阵：</p>
+<div class="scroll-table" tabindex="0"><table><thead>
+<tr>
+<th>候选系统</th>
+<th style="text-align:right">d1</th>
+<th style="text-align:right">d2</th>
+<th style="text-align:right">d3</th>
+<th style="text-align:right">d4</th>
+<th style="text-align:right">d5</th>
+<th style="text-align:right">平均分</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>S0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0.4</td>
+</tr>
+<tr>
+<td>S1</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0.6</td>
+</tr>
+<tr>
+<td>S2</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0.6</td>
+</tr>
+<tr>
+<td>S3</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0.8</td>
+</tr>
+</tbody>
+</table></div><p>这张表就是 <strong>score matrix</strong>：</p>
+<pre><code class="language-text">行 = 候选系统
+列 = Dpareto 样本
+格子 = 这个系统在这个样本上的得分
+</code></pre>
+<p>GEPA 根据这个矩阵判断：</p>
+<pre><code class="language-text">哪些候选在某些样本上是当前最强？
+哪些候选完全被其他候选压制？
+后续应该优先从哪些候选继续进化？
+</code></pre>
+<p>这一步通常不需要 LLM，本质上是一个算法选择过程。</p>
+<hr>
+<h2 id="part-8">7. 什么是“多候选搜索树”？</h2>
+<p>GEPA 不是一条线性优化路径。</p>
+<p>不是这样：</p>
+<pre><code class="language-text">P0 → P1 → P2 → P3 → P4
+</code></pre>
+<p>而是像一棵树：</p>
+<figure class="diagram" tabindex="0" aria-label="7. 什么是“多候选搜索树”？流程图"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 386.207 323.6" width="386.207" height="323.6" style="--bg:var(--paper);--fg:var(--ink)">
+<style>
+
+  .diagram text { font-family: 'system-ui', system-ui, sans-serif; }
+  .diagram svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="diagram-2-arrow" markerWidth="8" markerHeight="5" refX="7" refY="2.5" orient="auto">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="diagram-2-arrow-start" markerWidth="8" markerHeight="5" refX="1" refY="2.5" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.5, 8 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<polyline class="edge" data-from="P0" data-to="P1" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="181.9885,52.900000000000006 181.9885,76.9 90.69749999999999,76.9 90.69749999999999,100.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-2-arrow)" />
+<polyline class="edge" data-from="P0" data-to="P2" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="181.9885,52.900000000000006 181.9885,76.9 273.2795,76.9 273.2795,100.9" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-2-arrow)" />
+<polyline class="edge" data-from="P1" data-to="P3" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="90.69749999999999,137.8 90.69749999999999,185.8" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-2-arrow)" />
+<polyline class="edge" data-from="P2" data-to="P4" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="273.2795,137.8 273.2795,185.8" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-2-arrow)" />
+<polyline class="edge" data-from="P4" data-to="P5" data-style="solid" data-arrow-start="false" data-arrow-end="true" points="273.2795,222.70000000000002 273.2795,270.70000000000005" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-2-arrow)" />
+<g class="node" data-id="P0" data-label="P0 原始 Prompt" data-shape="rectangle">
+  <rect x="115.07149999999997" y="16" width="133.834" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="181.9885" y="34.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">P0 原始 Prompt</text>
+</g>
+<g class="node" data-id="P1" data-label="P1 强化逐步推理" data-shape="rectangle">
+  <rect x="18.222999999999985" y="100.9" width="144.949" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="90.69749999999999" y="119.35000000000001" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">P1 强化逐步推理</text>
+</g>
+<g class="node" data-id="P2" data-label="P2 强化输出格式" data-shape="rectangle">
+  <rect x="198.582" y="100.9" width="149.39499999999998" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="273.2795" y="119.35000000000001" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">P2 强化输出格式</text>
+</g>
+<g class="node" data-id="P3" data-label="P3 强化变量定义" data-shape="rectangle">
+  <rect x="16" y="185.8" width="149.39499999999998" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="90.69749999999999" y="204.25" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">P3 强化变量定义</text>
+</g>
+<g class="node" data-id="P4" data-label="P4 强化 JSON 输出" data-shape="rectangle">
+  <rect x="193.39499999999998" y="185.8" width="159.769" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="273.2795" y="204.25" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">P4 强化 JSON 输出</text>
+</g>
+<g class="node" data-id="P5" data-label="P5 结合格式与推理规则" data-shape="rectangle">
+  <rect x="176.35199999999998" y="270.70000000000005" width="193.855" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="273.2795" y="289.15000000000003" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">P5 结合格式与推理规则</text>
+</g>
+</svg></figure><p>为什么叫树？</p>
+<p>因为每个新 Prompt 都是从某个旧 Prompt 改出来的。</p>
+<pre><code class="language-text">父节点 = 旧 Prompt
+子节点 = 基于旧 Prompt 改出来的新 Prompt
+</code></pre>
+<p>GEPA 保留多条分支，是为了避免太早押注一个方向。</p>
+<p>比如：</p>
+<pre><code class="language-text">P1 更擅长复杂推理
+P2 更擅长格式遵循
+P3 更擅长应用题
+P4 更擅长 JSON 输出
+</code></pre>
+<p>如果只走一条线，很可能错过其他有潜力的方向。</p>
+<hr>
+<h2 id="part-9">8. 如果系统有多个 Prompt，优化路径是什么样？</h2>
+<p>假设系统有四个模块：</p>
+<pre><code class="language-text">A = Planner
+B = 商品识别
+C = RAG 回答
+D = Speaker
+</code></pre>
+<p>初始系统是：</p>
+<pre><code class="language-text">S0 = A0 + B0 + C0 + D0
+</code></pre>
+<p>第一轮优化 A：</p>
+<pre><code class="language-text">S1 = A1 + B0 + C0 + D0
+</code></pre>
+<p>第二轮可能从 S0 出发优化 B：</p>
+<pre><code class="language-text">S2 = A0 + B1 + C0 + D0
+</code></pre>
+<p>也可能从 S1 出发优化 B：</p>
+<pre><code class="language-text">S3 = A1 + B1 + C0 + D0
+</code></pre>
+<p>搜索树就变成：</p>
+<figure class="diagram" tabindex="0" aria-label="8. 如果系统有多个 Prompt，优化路径是什么样？流程图"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 483.867 375.3" width="483.867" height="375.3" style="--bg:var(--paper);--fg:var(--ink)">
+<style>
+
+  .diagram text { font-family: 'system-ui', system-ui, sans-serif; }
+  .diagram svg {
+    /* Derived from --bg and --fg (overridable via --line, --accent, etc.) */
+    --_text:          var(--fg);
+    --_text-sec:      var(--muted, color-mix(in srgb, var(--fg) 60%, var(--bg)));
+    --_text-muted:    var(--muted, color-mix(in srgb, var(--fg) 40%, var(--bg)));
+    --_text-faint:    color-mix(in srgb, var(--fg) 25%, var(--bg));
+    --_line:          var(--line, color-mix(in srgb, var(--fg) 50%, var(--bg)));
+    --_arrow:         var(--accent, color-mix(in srgb, var(--fg) 85%, var(--bg)));
+    --_node-fill:     var(--surface, color-mix(in srgb, var(--fg) 3%, var(--bg)));
+    --_node-stroke:   var(--border, color-mix(in srgb, var(--fg) 20%, var(--bg)));
+    --_group-fill:    var(--bg);
+    --_group-hdr:     color-mix(in srgb, var(--fg) 5%, var(--bg));
+    --_inner-stroke:  color-mix(in srgb, var(--fg) 12%, var(--bg));
+    --_key-badge:     color-mix(in srgb, var(--fg) 10%, var(--bg));
+  }
+</style>
+<defs>
+  <marker id="diagram-3-arrow" markerWidth="8" markerHeight="5" refX="7" refY="2.5" orient="auto">
+    <polygon points="0 0, 8 2.5, 0 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+  <marker id="diagram-3-arrow-start" markerWidth="8" markerHeight="5" refX="1" refY="2.5" orient="auto-start-reverse">
+    <polygon points="8 0, 0 2.5, 8 5" fill="var(--_arrow)" stroke="var(--_arrow)" stroke-width="0.75" stroke-linejoin="round" />
+  </marker>
+</defs>
+<polyline class="edge" data-from="S0" data-to="S1" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="优化 A" points="259.6188333333333,52.900000000000006 259.6188333333333,88.9 191.99200000000002,88.9 191.99200000000002,169.2" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-3-arrow)" />
+<polyline class="edge" data-from="S0" data-to="S2" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="优化 B" points="316.5801666666667,52.900000000000006 316.5801666666667,88.9 384.207,88.9 384.207,169.2" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-3-arrow)" />
+<polyline class="edge" data-from="S1" data-to="S3" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="继续优化 B" points="164.99333333333334,206.10000000000002 164.99333333333334,242.10000000000002 96.99600000000002,242.10000000000002 96.99600000000001,322.40000000000003" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-3-arrow)" />
+<polyline class="edge" data-from="S1" data-to="S4" data-style="solid" data-arrow-start="false" data-arrow-end="true" data-label="继续优化 C" points="218.99066666666667,206.10000000000002 218.99066666666667,242.10000000000002 286.98800000000006,242.10000000000002 286.98800000000006,322.40000000000003" fill="none" stroke="var(--_line)" stroke-width="1" marker-end="url(#diagram-3-arrow)" />
+<g class="edge-label" data-from="S0" data-to="S1" data-label="优化 A">
+  <rect x="166.49200000000002" y="95.9" width="50.32" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="191.65200000000002" y="111.05000000000001" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">优化 A</text>
+</g>
+<g class="edge-label" data-from="S0" data-to="S2" data-label="优化 B">
+  <rect x="358.707" y="95.9" width="50.32" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="383.867" y="111.05000000000001" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">优化 B</text>
+</g>
+<g class="edge-label" data-from="S1" data-to="S3" data-label="继续优化 B">
+  <rect x="59.49600000000002" y="249.1" width="74.08000000000001" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="96.53600000000003" y="264.25" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">继续优化 B</text>
+</g>
+<g class="edge-label" data-from="S1" data-to="S4" data-label="继续优化 C">
+  <rect x="249.488" y="249.1" width="74.08000000000001" height="30.3" rx="2" ry="2" fill="var(--bg)" stroke="var(--_inner-stroke)" stroke-width="1" />
+  <text x="286.528" y="264.25" text-anchor="middle" font-size="11" font-weight="400" fill="var(--_text-sec)" dy="3.8499999999999996">继续优化 C</text>
+</g>
+<g class="node" data-id="S0" data-label="S0 = A0 + B0 + C0 + D0" data-shape="rectangle">
+  <rect x="202.65750000000003" y="16" width="170.884" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="288.09950000000003" y="34.45" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">S0 = A0 + B0 + C0 + D0</text>
+</g>
+<g class="node" data-id="S1" data-label="S1 = A1 + B0 + C0 + D0" data-shape="rectangle">
+  <rect x="110.99600000000001" y="169.2" width="161.99200000000002" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="191.99200000000002" y="187.64999999999998" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">S1 = A1 + B0 + C0 + D0</text>
+</g>
+<g class="node" data-id="S2" data-label="S2 = A0 + B1 + C0 + D0" data-shape="rectangle">
+  <rect x="300.98800000000006" y="169.2" width="166.438" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="384.20700000000005" y="187.64999999999998" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">S2 = A0 + B1 + C0 + D0</text>
+</g>
+<g class="node" data-id="S3" data-label="S3 = A1 + B1 + C0 + D0" data-shape="rectangle">
+  <rect x="16" y="322.40000000000003" width="161.99200000000002" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="96.99600000000001" y="340.85" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">S3 = A1 + B1 + C0 + D0</text>
+</g>
+<g class="node" data-id="S4" data-label="S4 = A1 + B0 + C1 + D0" data-shape="rectangle">
+  <rect x="205.99200000000002" y="322.40000000000003" width="161.99200000000002" height="36.900000000000006" rx="0" ry="0" fill="var(--_node-fill)" stroke="var(--_node-stroke)" stroke-width="0.75" />
+  <text x="286.98800000000006" y="340.85" text-anchor="middle" font-size="13" font-weight="500" fill="var(--_text)" dy="4.55">S4 = A1 + B0 + C1 + D0</text>
+</g>
+</svg></figure><p>注意：</p>
+<p><strong>每个节点不是一个单独 Prompt，而是一整套系统配置。</strong></p>
+<p>也就是说：</p>
+<pre><code class="language-text">S3 = A1 + B1 + C0 + D0
+</code></pre>
+<p>它代表的是：</p>
+<pre><code class="language-text">Planner Prompt 已经优化过
+商品识别 Prompt 也优化过
+RAG 和 Speaker 还保持原版
+</code></pre>
+<p>GEPA 每次只改一个模块的 Prompt，但评测的是整个系统最终表现。</p>
+<hr>
+<h2 id="part-10">9. 如果只有一个 Prompt 呢？</h2>
+<p>如果系统里只有一个 Prompt，GEPA 就退化成单 Prompt 进化搜索。</p>
+<p>比如初始 Prompt 是：</p>
+<pre><code class="language-text">P0：请解答数学题，并给出最终答案。
+</code></pre>
+<p>第一轮跑一批题，发现：</p>
+<pre><code class="language-text">错误：
+计算跳步
+没有检查单位
+应用题没有定义变量
+</code></pre>
+<p>Reflection LM 改出：</p>
+<pre><code class="language-text">P1：
+请一步一步解题。
+先列出已知条件，再写公式，再代入计算。
+最后检查单位和结果是否合理。
+</code></pre>
+<p>第二轮发现概率题还是错，于是改出：</p>
+<pre><code class="language-text">P2：
+请一步一步解题。
+对于应用题，先定义变量。
+对于概率题，先列出样本空间和事件。
+最后检查答案是否合理。
+</code></pre>
+<p>同时，GEPA 也可能从 P0 另开一条分支：</p>
+<pre><code class="language-text">P3：
+请严格按照【思路】【计算】【答案】格式输出，不要输出多余解释。
+</code></pre>
+<p>于是搜索树是：</p>
+<pre><code class="language-text">P0
+├── P1：强化逐步推理
+│   └── P2：强化变量定义和概率题处理
+└── P3：强化输出格式
+</code></pre>
+<p>单 Prompt 版更简单：</p>
+<pre><code class="language-text">候选 = 一个 Prompt
+每轮只改这个 Prompt
+不用选模块
+</code></pre>
+<p>多 Prompt 版更复杂：</p>
+<pre><code class="language-text">候选 = 一整套 Prompt 配置
+每轮先选候选系统，再选其中一个模块 Prompt 改
+</code></pre>
+<hr>
+<h2 id="part-11">10. 每次到底优化哪个模块？</h2>
+<p>这是一个很重要的问题。</p>
+<p>论文算法里有一步叫：</p>
+<pre><code class="language-text">j ← SELECTMODULE(Φk)
+</code></pre>
+<p>意思是：</p>
+<pre><code class="language-text">从当前候选系统 Φk 里面选一个模块 j 来优化。
+</code></pre>
+<p>但是原文没有把 <code>SELECTMODULE</code> 展开成一个非常具体、固定、可复现的模块选择策略。</p>
+<p>也就是说，论文重点讲的是：</p>
+<pre><code class="language-text">选中模块之后，如何用 trace + feedback + reflection LM 改 Prompt；
+以及如何用 Pareto 机制管理候选系统。
+</code></pre>
+<p>但它没有重点展开：</p>
+<pre><code class="language-text">到底每轮按什么规则选模块？
+随机选？
+轮询选？
+根据失败归因选？
+根据历史收益选？
+</code></pre>
+<p>工程落地时，可以自己设计模块选择策略。</p>
+<p>比如客服 Agent 可以这样归因：</p>
+<div class="scroll-table" tabindex="0"><table><thead>
+<tr>
+<th>错误类型</th>
+<th>优先优化的模块</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>工具选错</td>
+<td>Planner Prompt</td>
+</tr>
+<tr>
+<td>商品 ID 匹配错</td>
+<td>商品识别 Prompt</td>
+</tr>
+<tr>
+<td>知识源选错</td>
+<td>RAG / Source Selection Prompt</td>
+</tr>
+<tr>
+<td>回复啰嗦、不像人</td>
+<td>Speaker Prompt</td>
+</tr>
+<tr>
+<td>输出 JSON 不稳定</td>
+<td>Planner 或结构化输出 Prompt</td>
+</tr>
+</tbody>
+</table></div><p>实际场景中：</p>
+<blockquote>
+<p>用 badcase 归因来决定优化哪个模块，通常比随机选模块更贴合业务特点。</p>
+</blockquote>
+<hr>
+<h2 id="part-12">11. 这一套需要几个模型？</h2>
+<p>不一定需要固定几个“不同模型”。</p>
+<p>更准确地说，GEPA 需要几个角色：</p>
+<pre><code class="language-text">1. Task Model：执行任务的模型
+2. Feedback Function：打分和给反馈的函数
+3. Reflection LM：根据反馈改 Prompt 的模型
+4. Pareto Selector：根据分数矩阵选择候选的算法
+</code></pre>
+<h3>1）Task Model</h3>
+<p>负责真实执行任务。</p>
+<p>比如：</p>
+<pre><code class="language-text">根据当前 Prompt 回答问题
+生成检索 query
+调用工具
+输出 JSON
+写代码
+</code></pre>
+<p>这个模型可以是 Qwen、GPT、Claude，或者你业务里实际用的模型。</p>
+<h3>2）Feedback Function</h3>
+<p>负责判断结果好不好。</p>
+<p>它不一定是模型。</p>
+<p>可能是：</p>
+<pre><code class="language-text">标准答案匹配
+单元测试
+编译器错误
+规则校验
+LLM-as-judge
+人工标注反馈
+</code></pre>
+<p>比如代码任务里，feedback 可能是：</p>
+<pre><code class="language-text">编译失败
+单测没过
+性能比 baseline 慢
+</code></pre>
+<p>客服 Agent 里，feedback 可能是：</p>
+<pre><code class="language-text">工具选错
+没有遵守 SOP
+回答用了低优先级知识
+话术不符合规范
+</code></pre>
+<h3>3）Reflection LM</h3>
+<p>这是最像“Prompt 优化师”的模型。</p>
+<p>它拿到：</p>
+<pre><code class="language-text">当前 Prompt
+样本输入
+模型输出
+执行轨迹
+分数
+文字反馈
+</code></pre>
+<p>然后输出新版 Prompt。</p>
+<h3>4）Pareto Selector</h3>
+<p>这通常不是模型，而是算法。</p>
+<p>它只做一件事：看分数矩阵。</p>
+<pre><code class="language-text">候选系统 × Dpareto 样本
+</code></pre>
+<p>然后选哪些候选值得继续优化。</p>
+<p>简单说，架构不是：</p>
+<pre><code class="language-text">模型1：分析答案并优化 Prompt
+模型2：在 Pareto 集上打标签
+</code></pre>
+<p>而是：</p>
+<pre><code class="language-text">任务模型：跑任务
+反馈函数：打分/给反馈
+反思模型：改 Prompt
+Pareto 算法：选候选
+</code></pre>
+<hr>
+<h2 id="part-13">12. GEPA 和 RL 的差别</h2>
+<p>可以用一个很简单的对比理解。</p>
+<h3>RL 是这样学</h3>
+<pre><code class="language-text">模型跑任务
+↓
+得到奖励：0.3 分
+↓
+通过策略梯度更新模型权重
+</code></pre>
+<p>它利用的是比较稀疏的数字信号。</p>
+<h3>GEPA 是这样学</h3>
+<pre><code class="language-text">模型跑任务
+↓
+得到完整轨迹：
+- 输入是什么
+- 中间怎么想
+- 调了什么工具
+- 工具返回什么
+- 输出是什么
+- 为什么错
+↓
+反思模型总结错误规律
+↓
+把规律写进 Prompt
+</code></pre>
+<p>所以 GEPA 利用的是语言本身的信息量。</p>
+<p>用人话说：</p>
+<blockquote>
+<p>RL 像是只看考试分数。<br>
+GEPA 像是看错题本、看老师批注、再重写做题方法。</p>
+</blockquote>
+<hr>
+<h2 id="part-14">13. 实验结果怎么理解？</h2>
+<p>论文在多个任务上对比了 GEPA、GRPO、MIPROv2、TextGrad、Trace 等方法。</p>
+<p>论文摘要中提到，GEPA 在六个任务上平均超过 GRPO，并且使用更少 rollout；也超过了 MIPROv2 这类 Prompt 优化方法。论文还展示了 GEPA 在代码优化场景中的潜力。</p>
+<p>不过有一点值得提，结论不是：</p>
+<pre><code class="language-text">GEPA 永远吊打 RL。
+</code></pre>
+<p>更准确是：</p>
+<pre><code class="language-text">在很多 Prompt / Agent 优化场景里，
+如果有丰富的文字反馈和执行轨迹，
+GEPA 可以比 RL 更省 rollout，效果也很强。
+</code></pre>
+<p>RL 仍然有价值。特别是某些需要模型内部能力变化的任务，比如复杂数学推理、长期策略学习、动作空间很大的环境，权重更新仍然可能有优势。</p>
+<p>GEPA 更适合的场景是：</p>
+<pre><code class="language-text">系统本身由多个 Prompt / 工具 / RAG / 规则组成；
+错误可以被解释；
+有执行 trace；
+有文本反馈；
+不能或不方便训练模型权重；
+希望快速迭代业务 Agent。
+</code></pre>
+<hr>
+<h2 id="part-15">14. GEPA 对 Agent 工程最大的启发</h2>
+<p>这篇论文真正有价值的地方是：</p>
+<blockquote>
+<p>Agent 系统的优化，不应该只盯着模型权重。
+执行轨迹、工具日志、质检反馈、badcase 归因，本身就是非常宝贵的学习信号。</p>
+</blockquote>
+<p>很多业务 Agent 的失败，往往是系统说明书没写清楚，模型并不是&quot;完全不会&quot;。</p>
+<p>比如客服 Agent 经常错在：</p>
+<pre><code class="language-text">不知道 SOP 优先级
+不知道什么时候先识别商品
+不知道什么时候不能直接 RAG 回答
+不知道知识源优先级
+不知道工具失败后怎么兜底
+不知道 Planner 和 Speaker 的职责边界
+</code></pre>
+<p>这些问题用 RL 当然可能学到，但代价高、周期长、可解释性差。</p>
+<p>而 GEPA 的思路是：</p>
+<pre><code class="language-text">把 badcase 变成规则
+把规则写回 Prompt
+把 Prompt 变成可评测、可进化的系统资产
+</code></pre>
+<p>这对于真实业务很有启发。</p>
+<hr>
+<h2 id="part-16">15. 用客服 Agent 举一个完整例子</h2>
+<p>假设你的 Agent 有四个模块：</p>
+<pre><code class="language-text">A = Planner
+B = 商品识别
+C = RAG 回答
+D = Speaker
+</code></pre>
+<p>线上有一个 badcase：</p>
+<pre><code class="language-text">用户问：这个套餐儿童能不能用？
+
+Agent 直接用 RAG 回答了通用规则，
+但其实这个问题应该先识别具体商品，
+因为不同套餐儿童适用规则不同。
+</code></pre>
+<p>这次错误可以归因到 Planner：</p>
+<pre><code class="language-text">Planner 没有意识到：
+当用户问题依赖具体商品规则时，应优先 identify_products，
+而不是直接 rag_response。
+</code></pre>
+<p>GEPA 的反思模型可能会把 Planner Prompt 改成：</p>
+<pre><code class="language-text">当用户询问价格、适用人群、儿童/老人限制、预约规则、退款规则等与具体商品强相关的问题时，
+如果当前没有明确焦点商品，不要直接 rag_response，
+应优先调用 identify_products 识别商品。
+</code></pre>
+<p>然后新 Planner Prompt 在 minibatch 上重跑。</p>
+<p>如果这类样本提升了，就加入候选池。</p>
+<p>另一个分支可能优化 Speaker：</p>
+<pre><code class="language-text">回答要更短、更像真人；
+不要重复 Planner 的内部判断；
+不要暴露工具名；
+如果有商品卡片，要自然引导用户查看。
+</code></pre>
+<p>再另一个分支可能优化 RAG：</p>
+<pre><code class="language-text">优先使用商家私域知识；
+平台通用 FAQ 只能在私域知识没有答案时使用；
+知识冲突时，以商品详情和商家 FAQ 为准。
+</code></pre>
+<p>最终 GEPA 会形成一棵多候选搜索树。</p>
+<hr>
+<h2 id="part-17">16. 这篇论文和“人类 PE 经验”的关系</h2>
+<p>GEPA 其实把很多优秀 Prompt Engineering 经验算法化了。</p>
+<p>比如：</p>
+<h3>1）少让模型自己抽象</h3>
+<p>与其写：</p>
+<pre><code class="language-text">请选择最合适的工具。
+</code></pre>
+<p>不如写清楚：</p>
+<pre><code class="language-text">如果问题依赖具体商品信息，优先商品识别；
+如果问题依赖门店地址/营业时间，优先门店识别；
+如果已有明确商品且知识库有答案，才走 RAG。
+</code></pre>
+<h3>2）高优先级规则显式写</h3>
+<p>比如：</p>
+<pre><code class="language-text">商家私域知识优先于平台通用知识；
+不得引用竞对平台；
+Planner 只输出 JSON，不直接生成最终话术。
+</code></pre>
+<h3>3）动态上下文和固定规则分开</h3>
+<p>固定规则放在 Prompt 前面，动态变量放后面。</p>
+<p>这样模型不容易在长上下文里丢失核心规则。</p>
+<h3>4）用 badcase 反推规则</h3>
+<p>凭感觉改 Prompt 不太靠谱。</p>
+<p>看一眼：</p>
+<pre><code class="language-text">错在哪？
+错的是哪个模块？
+Prompt 缺了什么规则？
+这个规则能不能覆盖一类问题？
+会不会伤害其他场景？
+</code></pre>
+<p>GEPA 的价值就是把这套流程自动化了。</p>
+<hr>
+<h2 id="part-18">17. 它的局限是什么？</h2>
+<h3>第一，它依赖高质量反馈</h3>
+<p>如果你的 feedback 只有：</p>
+<pre><code class="language-text">错了。
+</code></pre>
+<p>那 GEPA 很难改得好。</p>
+<p>如果 feedback 是：</p>
+<pre><code class="language-text">错在没有识别商品，导致用了通用知识回答具体商品限制。
+</code></pre>
+<p>那 GEPA 就很有用。</p>
+<p>所以 GEPA 的上限，很大程度取决于评测反馈质量。</p>
+<h3>第二，它不是万能替代 RL</h3>
+<p>Prompt 能改的是“行为说明书”。</p>
+<p>如果模型底层能力不够，比如数学能力、代码能力、复杂推理能力明显不足，Prompt 再怎么写也有上限。</p>
+<h3>第三，多模块归因并不简单</h3>
+<p>真实 Agent 出错可能是连锁反应：</p>
+<pre><code class="language-text">Planner 选错工具
+↓
+RAG 拿错知识
+↓
+Speaker 又编了一句
+</code></pre>
+<p>到底该优化哪个模块，不一定容易判断。</p>
+<p>论文里对 <code>SELECTMODULE</code> 没有给出特别详细的固定算法，所以工程上还需要自己设计归因策略。</p>
+<h3>第四，Prompt 越改越长也可能有副作用</h3>
+<p>自动反思很容易把 Prompt 写得越来越复杂。</p>
+<p>这会带来：</p>
+<pre><code class="language-text">上下文成本增加
+规则冲突变多
+模型执行压力变大
+可维护性下降
+</code></pre>
+<p>实际落地的时候，通常还需要配套 Prompt 压缩、规则去重、冲突检测。</p>
+<hr>
+<h2 id="part-19">18. 从产业角度看，GEPA 为什么重要？</h2>
+<p>现在 Agent 领域有一个很现实的问题：</p>
+<blockquote>
+<p>很多公司并不能随便微调大模型，也没有足够预算做大规模 RL。<br>
+但它们有大量业务日志、用户反馈、质检结果和 badcase。</p>
+</blockquote>
+<p>GEPA 的思路正好适合这种场景。</p>
+<p>因为它不要求训练模型权重，而是把业务反馈转化为 Prompt 进化信号。</p>
+<p>这对很多行业 Agent 都有价值：</p>
+<pre><code class="language-text">客服 Agent
+销售 Agent
+金融投顾/风控 Agent
+保险理赔 Agent
+法律合规 Agent
+医疗问答 Agent
+企业内部流程 Agent
+</code></pre>
+<p>尤其是金融、保险、合规、企业服务这类场景，有大量规则、有审计要求、有质检数据，非常适合做：</p>
+<pre><code class="language-text">trace 收集
+↓
+错误归因
+↓
+Prompt / workflow 优化
+↓
+评测闭环
+</code></pre>
+<p>从投资和产业链角度看，这类方法也说明：<br>
+未来 Agent 的壁垒不一定只在大模型本身，还在 <strong>私域数据、评测体系、执行轨迹、反馈闭环、Prompt/workflow 自动优化能力</strong>。</p>
+<p>换句话说：</p>
+<blockquote>
+<p>谁能把业务里的错误反馈变成系统持续进化的燃料，谁就更可能做出真正稳定可用的行业 Agent。</p>
+</blockquote>
+<hr>
+<h2 id="part-20">19. 最后用一句话总结 GEPA</h2>
+<p>GEPA 可以这样理解：</p>
+<blockquote>
+<p>它让模型看自己的错题本，用自然语言反思错误，再把经验写回 Prompt；同时保留多个局部有优势的 Prompt 分支，最后从中选出整体最强的系统。</p>
+</blockquote>
+<p>更短一点：</p>
+<blockquote>
+<p><strong>GEPA = 自动化 badcase 复盘 + Prompt 进化 + 多候选 Pareto 搜索。</strong></p>
+</blockquote>
+<p>如果把 RL 比作“通过大量训练改变模型大脑”，那 GEPA 更像是：</p>
+<blockquote>
+<p>不动大脑，先把说明书写清楚；<br>
+不只看分数，还看错题解析；<br>
+同时走多条路，保留各有潜力的优化分支。</p>
+</blockquote>
+<p>这也是它对 Agent 工程最有启发的地方。</p>
+</div>
+    <a class="up-link" href="#top"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg>回到顶部</a>
+    <aside class="related"><h2>继续阅读</h2><a href="/blog/checkpoints/">给长任务留一个断点<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a href="/blog/prompt-tests/">改完提示词，先跑这三条用例<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a></aside>
+  </article></main>
+    <aside class="right"><nav class="board" aria-label="站点导航">
+    <div class="board-head"><svg class="icon train" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14m-7 0V6M5 6h14M8 18l-3 4m11-4 3 4m-12-2h10M8.5 14.5h1m5 0h1"/></svg><span>JHYST.GITHUB.IO</span><time id="clock" title="本地时间">--:--:--</time></div>
+    <div class="board-body">
+      <div class="section-label">ARRIVALS 到达</div>
+      <div class="board-row arrival"><i></i>本站 · 阅读<span class="dots"></span><span id="arrived">ARR --:--</span></div>
+    </div>
+    <div class="board-body">
+      <div class="section-label">DEPARTURES 出发</div>
+      <a class="board-row" href="/">首页<span class="dots"></span><span>HOME</span><svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a class="board-row" href="/blog/">文章归档<span class="dots"></span><span>BLOG</span><svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a class="board-row" href="/tags/">标签索引<span class="dots"></span><span>TAGS</span><svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a class="board-row" href="https://github.com/JHYST" target="_blank" rel="noopener noreferrer">GitHub<span class="dots"></span><span>CODE</span><svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
+  </nav><nav aria-label="本页目录" class="toc"><h2>On this page</h2>
+    <a href="#part-1">0. 先说结论</a><a href="#part-2">1. 它想解决什么问题？</a><a href="#part-3">2. GEPA 到底是什么？</a><a href="#part-4">3. GEPA 的核心流程</a><a href="#part-5">4. 第一个关键点：Reflective Prompt Mutation</a><a href="#part-6">5. 第二个关键点：Pareto Candidate Selection</a><a href="#part-7">6. 什么是 Dpareto 和分数矩阵？</a><a href="#part-8">7. 什么是“多候选搜索树”？</a><a href="#part-9">8. 如果系统有多个 Prompt，优化路径是什么样？</a><a href="#part-10">9. 如果只有一个 Prompt 呢？</a><a href="#part-11">10. 每次到底优化哪个模块？</a><a href="#part-12">11. 这一套需要几个模型？</a><a href="#part-13">12. GEPA 和 RL 的差别</a><a href="#part-14">13. 实验结果怎么理解？</a><a href="#part-15">14. GEPA 对 Agent 工程最大的启发</a><a href="#part-16">15. 用客服 Agent 举一个完整例子</a><a href="#part-17">16. 这篇论文和“人类 PE 经验”的关系</a><a href="#part-18">17. 它的局限是什么？</a><a href="#part-19">18. 从产业角度看，GEPA 为什么重要？</a><a href="#part-20">19. 最后用一句话总结 GEPA</a>
+    <a class="up-link" href="#top"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg>回到顶部</a></nav></aside>
+    <footer><span>© 2026 JHYST</span><a href="/">首页</a><a href="/blog/">文章</a><a href="/tags/">标签</a><a href="/feed.xml">RSS</a></footer>
+  </div>
+  <dialog id="search" aria-label="站内搜索">
+    <div class="search-bar">
+      <svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg><input type="search" autocomplete="off" aria-label="搜索文章、笔记和标签" placeholder="搜索文章、笔记和标签…" autofocus>
+      <button class="tool" aria-label="关闭搜索" data-close><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5 19 19M19 5 5 19"/></svg></button>
+    </div>
+    <div id="status" role="status"></div>
+    <div id="results"></div>
+  </dialog>
+  <dialog id="menu" aria-label="目录">
+    <div class="menu-heading"><a href="/" class="wordmark">JHYST</a><button class="tool" aria-label="关闭目录" data-close><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5 19 19M19 5 5 19"/></svg></button></div>
+    <nav class="mobile-links"><a href="/">首页</a><a href="/blog/">文章归档</a><a href="/tags/">标签索引</a><a href="https://github.com/JHYST" target="_blank" rel="noopener noreferrer">GitHub<svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav>
+    <nav class="listing" aria-label="移动端文章目录"><section><h2><svg class="icon book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2.5-6.5-3-10-2v15c3.5-1 7-.5 10 2 3-2.5 6.5-3 10-2V4c-3.5-1-7-.5-10 2v15"/></svg>Selected Writing</h2>
+    <ul><li>
+    <a href="/blog/agent-harness/">Agent Harness 到底是什么？</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li><li>
+    <a href="/blog/gepa/" aria-current="page">GEPA：让 Agent 从错题中学习</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li></ul></section>
+  <section><h2><svg class="icon notes" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4H6a2 2 0 0 0-2 2v14h12l4-4V8M16 20v-4h4M10 10l9-9 3 3-9 9-4 1z"/></svg>Recent Notes</h2>
+    <ul><li>
+    <a href="/blog/checkpoints/">给长任务留一个断点</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/prompt-tests/">改完提示词，先跑这三条用例</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/traces/">一条有用的失败日志</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li></ul></section>
+  <a class="all-posts" href="/blog/">全部文章与笔记<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a></nav>
+  </dialog>
+</body>
+</html>

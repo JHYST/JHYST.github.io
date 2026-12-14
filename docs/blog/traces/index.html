@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>一条有用的失败日志 · JHYST</title>
+  <meta name="description" content="一个总金额算错的例子。保留最早出现偏差的那一步，往往比抄下最后的错误提示更有用。">
+  <meta name="author" content="JHYST">
+  <link rel="canonical" href="https://jhyst.github.io/blog/traces/">
+  <meta property="og:url" content="https://jhyst.github.io/blog/traces/">
+  <meta property="og:title" content="一条有用的失败日志 · JHYST">
+  <meta property="og:description" content="一个总金额算错的例子。保留最早出现偏差的那一步，往往比抄下最后的错误提示更有用。">
+  <meta property="og:image" content="https://jhyst.github.io/assets/day.webp">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="/assets/train.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="JHYST">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch{}</script>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/site.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">跳到正文</a>
+  <div class="layout">
+    <aside class="left"><header class="site-header">
+    <a href="/" class="wordmark" aria-label="JHYST 首页">JHYST</a>
+    <button class="tool" id="open-search" aria-label="搜索文章" title="搜索文章 (⌘ / Ctrl + K)"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg></button>
+    <button class="tool" id="theme" aria-label="切换主题" title="切换主题"><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2M4.2 19.8l2.2-2.2M17.6 6.4l2.2-2.2"/></svg><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13.1A9.2 9.2 0 1 1 10.9 3 7.3 7.3 0 0 0 21 13.1Z"/></svg></button>
+    <button class="tool" id="open-menu" aria-label="打开目录" aria-controls="menu"><svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  </header>
+  <nav class="listing" aria-label="文章目录"><section><h2><svg class="icon book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2.5-6.5-3-10-2v15c3.5-1 7-.5 10 2 3-2.5 6.5-3 10-2V4c-3.5-1-7-.5-10 2v15"/></svg>Selected Writing</h2>
+    <ul><li>
+    <a href="/blog/agent-harness/">Agent Harness 到底是什么？</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li><li>
+    <a href="/blog/gepa/">GEPA：让 Agent 从错题中学习</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li></ul></section>
+  <section><h2><svg class="icon notes" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4H6a2 2 0 0 0-2 2v14h12l4-4V8M16 20v-4h4M10 10l9-9 3 3-9 9-4 1z"/></svg>Recent Notes</h2>
+    <ul><li>
+    <a href="/blog/checkpoints/">给长任务留一个断点</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/prompt-tests/">改完提示词，先跑这三条用例</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/traces/" aria-current="page">一条有用的失败日志</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li></ul></section>
+  <a class="all-posts" href="/blog/">全部文章与笔记<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a></nav></aside>
+    <main id="main"><article class="reading">
+    <a class="back-link" href="/blog/"><svg class="icon back" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12H4m6-6-6 6 6 6"/></svg>文章归档</a>
+    <h1>一条有用的失败日志</h1>
+    <div class="byline"><time datetime="2026-12-14">2026年12月14日</time> · 约 1 分钟</div>
+    <div class="tags"><a href="/tags/#AI-Agent">#AI Agent</a> <a href="/tags/#%E8%AF%84%E6%B5%8B">#评测</a></div>
+
+    <div class="prose"><p>“金额算错了，少了 30 元。”如果明天接手排查的人只能看到这一句话，他大概会先去翻求和的代码。</p>
+<p>假设原始表格里有三行，金额分别是 20、30、50 元。第二行金额带着货币符号。把中间结果也记下来，问题就容易定位了。</p>
+<pre><code class="language-text">读取     [&quot;20&quot;, &quot;¥30&quot;, &quot;50&quot;]
+解析     [20, null, 50]
+求和     70
+期望     100
+</code></pre>
+<p>求和这一步拿到的有效数字只有 20 和 50。更值得追问的是，为什么解析器没有识别第二行？为什么有一行解析失败，任务却照常交付了结果？</p>
+<h2 id="part-1">给下一次运行留一条检查</h2>
+<p>修完解析器以后，除了核对总数，还可以检查输入行数与成功解析的行数是否一致。再放入一个确实无法解析的值，看看程序会不会指出具体哪一行需要人工检查。</p>
+<p>这时，一条失败记录就可以压缩成四项。</p>
+<ul>
+<li>能复现问题的最小输入，去掉真实订单号和姓名。</li>
+<li>第一次出现偏差的步骤及其输出。</li>
+<li>这一步原本应该得到的结果。</li>
+<li>修完以后可以重新运行的检查。</li>
+</ul>
+<p>有了这四项，下次即使换了模型或工具，也能再问一遍同一个问题。</p>
+<p>延伸阅读 · <a href="/blog/prompt-tests/">改完提示词，先跑这三条用例</a></p>
+</div>
+    <a class="up-link" href="#top"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg>回到顶部</a>
+    <aside class="related"><h2>继续阅读</h2><a href="/blog/checkpoints/">给长任务留一个断点<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a href="/blog/prompt-tests/">改完提示词，先跑这三条用例<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a></aside>
+  </article></main>
+    <aside class="right"><nav class="board" aria-label="站点导航">
+    <div class="board-head"><svg class="icon train" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14m-7 0V6M5 6h14M8 18l-3 4m11-4 3 4m-12-2h10M8.5 14.5h1m5 0h1"/></svg><span>JHYST.GITHUB.IO</span><time id="clock" title="本地时间">--:--:--</time></div>
+    <div class="board-body">
+      <div class="section-label">ARRIVALS 到达</div>
+      <div class="board-row arrival"><i></i>本站 · 阅读<span class="dots"></span><span id="arrived">ARR --:--</span></div>
+    </div>
+    <div class="board-body">
+      <div class="section-label">DEPARTURES 出发</div>
+      <a class="board-row" href="/">首页<span class="dots"></span><span>HOME</span><svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a class="board-row" href="/blog/">文章归档<span class="dots"></span><span>BLOG</span><svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a class="board-row" href="/tags/">标签索引<span class="dots"></span><span>TAGS</span><svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a class="board-row" href="https://github.com/JHYST" target="_blank" rel="noopener noreferrer">GitHub<span class="dots"></span><span>CODE</span><svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
+  </nav><nav aria-label="本页目录" class="toc"><h2>On this page</h2>
+    <a href="#part-1">给下一次运行留一条检查</a>
+    <a class="up-link" href="#top"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg>回到顶部</a></nav></aside>
+    <footer><span>© 2026 JHYST</span><a href="/">首页</a><a href="/blog/">文章</a><a href="/tags/">标签</a><a href="/feed.xml">RSS</a></footer>
+  </div>
+  <dialog id="search" aria-label="站内搜索">
+    <div class="search-bar">
+      <svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg><input type="search" autocomplete="off" aria-label="搜索文章、笔记和标签" placeholder="搜索文章、笔记和标签…" autofocus>
+      <button class="tool" aria-label="关闭搜索" data-close><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5 19 19M19 5 5 19"/></svg></button>
+    </div>
+    <div id="status" role="status"></div>
+    <div id="results"></div>
+  </dialog>
+  <dialog id="menu" aria-label="目录">
+    <div class="menu-heading"><a href="/" class="wordmark">JHYST</a><button class="tool" aria-label="关闭目录" data-close><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5 19 19M19 5 5 19"/></svg></button></div>
+    <nav class="mobile-links"><a href="/">首页</a><a href="/blog/">文章归档</a><a href="/tags/">标签索引</a><a href="https://github.com/JHYST" target="_blank" rel="noopener noreferrer">GitHub<svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav>
+    <nav class="listing" aria-label="移动端文章目录"><section><h2><svg class="icon book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2.5-6.5-3-10-2v15c3.5-1 7-.5 10 2 3-2.5 6.5-3 10-2V4c-3.5-1-7-.5-10 2v15"/></svg>Selected Writing</h2>
+    <ul><li>
+    <a href="/blog/agent-harness/">Agent Harness 到底是什么？</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li><li>
+    <a href="/blog/gepa/">GEPA：让 Agent 从错题中学习</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li></ul></section>
+  <section><h2><svg class="icon notes" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4H6a2 2 0 0 0-2 2v14h12l4-4V8M16 20v-4h4M10 10l9-9 3 3-9 9-4 1z"/></svg>Recent Notes</h2>
+    <ul><li>
+    <a href="/blog/checkpoints/">给长任务留一个断点</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/prompt-tests/">改完提示词，先跑这三条用例</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/traces/" aria-current="page">一条有用的失败日志</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li></ul></section>
+  <a class="all-posts" href="/blog/">全部文章与笔记<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a></nav>
+  </dialog>
+</body>
+</html>

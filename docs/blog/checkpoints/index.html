@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>给长任务留一个断点 · JHYST</title>
+  <meta name="description" content="一百份表格处理到第七十三份，程序突然中断。重启后，怎样知道哪些结果还能用？">
+  <meta name="author" content="JHYST">
+  <link rel="canonical" href="https://jhyst.github.io/blog/checkpoints/">
+  <meta property="og:url" content="https://jhyst.github.io/blog/checkpoints/">
+  <meta property="og:title" content="给长任务留一个断点 · JHYST">
+  <meta property="og:description" content="一百份表格处理到第七十三份，程序突然中断。重启后，怎样知道哪些结果还能用？">
+  <meta property="og:image" content="https://jhyst.github.io/assets/day.webp">
+  <meta property="og:type" content="article">
+  <link rel="icon" href="/assets/train.svg" type="image/svg+xml">
+  <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="JHYST">
+  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch{}</script>
+  <link rel="stylesheet" href="/assets/style.css">
+  <script src="/assets/site.js" defer></script>
+</head>
+<body id="top">
+  <a class="skip" href="#main">跳到正文</a>
+  <div class="layout">
+    <aside class="left"><header class="site-header">
+    <a href="/" class="wordmark" aria-label="JHYST 首页">JHYST</a>
+    <button class="tool" id="open-search" aria-label="搜索文章" title="搜索文章 (⌘ / Ctrl + K)"><svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg></button>
+    <button class="tool" id="theme" aria-label="切换主题" title="切换主题"><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2M4.2 19.8l2.2-2.2M17.6 6.4l2.2-2.2"/></svg><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13.1A9.2 9.2 0 1 1 10.9 3 7.3 7.3 0 0 0 21 13.1Z"/></svg></button>
+    <button class="tool" id="open-menu" aria-label="打开目录" aria-controls="menu"><svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
+  </header>
+  <nav class="listing" aria-label="文章目录"><section><h2><svg class="icon book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2.5-6.5-3-10-2v15c3.5-1 7-.5 10 2 3-2.5 6.5-3 10-2V4c-3.5-1-7-.5-10 2v15"/></svg>Selected Writing</h2>
+    <ul><li>
+    <a href="/blog/agent-harness/">Agent Harness 到底是什么？</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li><li>
+    <a href="/blog/gepa/">GEPA：让 Agent 从错题中学习</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li></ul></section>
+  <section><h2><svg class="icon notes" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4H6a2 2 0 0 0-2 2v14h12l4-4V8M16 20v-4h4M10 10l9-9 3 3-9 9-4 1z"/></svg>Recent Notes</h2>
+    <ul><li>
+    <a href="/blog/checkpoints/" aria-current="page">给长任务留一个断点</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/prompt-tests/">改完提示词，先跑这三条用例</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/traces/">一条有用的失败日志</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li></ul></section>
+  <a class="all-posts" href="/blog/">全部文章与笔记<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a></nav></aside>
+    <main id="main"><article class="reading">
+    <a class="back-link" href="/blog/"><svg class="icon back" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12H4m6-6-6 6 6 6"/></svg>文章归档</a>
+    <h1>给长任务留一个断点</h1>
+    <div class="byline"><time datetime="2026-12-14">2026年12月14日</time> · 约 1 分钟</div>
+    <div class="tags"><a href="/tags/#AI-Agent">#AI Agent</a> <a href="/tags/#%E5%B7%A5%E7%A8%8B%E5%AE%9E%E8%B7%B5">#工程实践</a></div>
+<details class="inline-toc"><summary>本页目录</summary><nav aria-label="本页目录" class="toc"><h2>On this page</h2>
+    <a href="#part-1">把进度和结果放在一起</a><a href="#part-2">再记两件事</a>
+    <a class="up-link" href="#top"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg>回到顶部</a></nav></details>
+    <div class="prose"><p>让 Agent 汇总一百份表格。跑到第七十三份时，进程意外退出。日志最后一行写着“正在处理第 73 份”。</p>
+<p>现在可以从第七十四份接着跑吗？</p>
+<h2 id="part-1">把进度和结果放在一起</h2>
+<p>“正在处理”只能证明任务开始了。第七十三份表的结果可能已经写入，也可能只在内存里待过几秒。重跑一次怕重复计算，跳过它又怕漏掉。</p>
+<p>一个简单的做法是让每份表产生一份独立的小结果。先写临时文件，校验通过后，在同一文件系统里原子地改成正式文件名。最后再把所有正式结果合并成总表。</p>
+<p>这样一来，进度可以从结果本身读出来。第七十三份有完整结果就跳过，只有临时文件就重跑。</p>
+<h2 id="part-2">再记两件事</h2>
+<p>如果昨晚有人改了第十份表，或者今天换了汇总规则，旧结果就可能不再适用。每份小结果再带上两个字段就够做第一轮判断了。</p>
+<div class="scroll-table" tabindex="0"><table><thead>
+<tr>
+<th>字段</th>
+<th>重启时要确认的事</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>输入摘要</td>
+<td>这份表的内容有没有变？</td>
+</tr>
+<tr>
+<td>规则版本</td>
+<td>计算口径和上次是否一致？</td>
+</tr>
+</tbody>
+</table></div><p>两者都匹配，再去复用结果。这个办法适合能拆成独立小任务的批处理。假如某一步还要向外部系统写入数据，恢复前还得核对那次写入有没有成功。</p>
+<p>回到开头的问题。比起让 Agent 记住“我做到第几份了”，让它能检查“哪些结果还有效”更有用。</p>
+<p>延伸阅读 · <a href="/blog/agent-harness/">Agent Harness 到底是什么？</a></p>
+</div>
+    <a class="up-link" href="#top"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg>回到顶部</a>
+    <aside class="related"><h2>继续阅读</h2><a href="/blog/traces/">一条有用的失败日志<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a href="/blog/agent-harness/">Agent Harness 到底是什么？<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a></aside>
+  </article></main>
+    <aside class="right"><nav class="board" aria-label="站点导航">
+    <div class="board-head"><svg class="icon train" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="15" rx="3"/><path d="M5 11h14m-7 0V6M5 6h14M8 18l-3 4m11-4 3 4m-12-2h10M8.5 14.5h1m5 0h1"/></svg><span>JHYST.GITHUB.IO</span><time id="clock" title="本地时间">--:--:--</time></div>
+    <div class="board-body">
+      <div class="section-label">ARRIVALS 到达</div>
+      <div class="board-row arrival"><i></i>本站 · 阅读<span class="dots"></span><span id="arrived">ARR --:--</span></div>
+    </div>
+    <div class="board-body">
+      <div class="section-label">DEPARTURES 出发</div>
+      <a class="board-row" href="/">首页<span class="dots"></span><span>HOME</span><svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a class="board-row" href="/blog/">文章归档<span class="dots"></span><span>BLOG</span><svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a class="board-row" href="/tags/">标签索引<span class="dots"></span><span>TAGS</span><svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a><a class="board-row" href="https://github.com/JHYST" target="_blank" rel="noopener noreferrer">GitHub<span class="dots"></span><span>CODE</span><svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+    </div>
+  </nav><nav aria-label="本页目录" class="toc"><h2>On this page</h2>
+    <a href="#part-1">把进度和结果放在一起</a><a href="#part-2">再记两件事</a>
+    <a class="up-link" href="#top"><svg class="icon up" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4m-7 7 7-7 7 7"/></svg>回到顶部</a></nav></aside>
+    <footer><span>© 2026 JHYST</span><a href="/">首页</a><a href="/blog/">文章</a><a href="/tags/">标签</a><a href="/feed.xml">RSS</a></footer>
+  </div>
+  <dialog id="search" aria-label="站内搜索">
+    <div class="search-bar">
+      <svg class="icon search" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></svg><input type="search" autocomplete="off" aria-label="搜索文章、笔记和标签" placeholder="搜索文章、笔记和标签…" autofocus>
+      <button class="tool" aria-label="关闭搜索" data-close><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5 19 19M19 5 5 19"/></svg></button>
+    </div>
+    <div id="status" role="status"></div>
+    <div id="results"></div>
+  </dialog>
+  <dialog id="menu" aria-label="目录">
+    <div class="menu-heading"><a href="/" class="wordmark">JHYST</a><button class="tool" aria-label="关闭目录" data-close><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5 19 19M19 5 5 19"/></svg></button></div>
+    <nav class="mobile-links"><a href="/">首页</a><a href="/blog/">文章归档</a><a href="/tags/">标签索引</a><a href="https://github.com/JHYST" target="_blank" rel="noopener noreferrer">GitHub<svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav>
+    <nav class="listing" aria-label="移动端文章目录"><section><h2><svg class="icon book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2.5-6.5-3-10-2v15c3.5-1 7-.5 10 2 3-2.5 6.5-3 10-2V4c-3.5-1-7-.5-10 2v15"/></svg>Selected Writing</h2>
+    <ul><li>
+    <a href="/blog/agent-harness/">Agent Harness 到底是什么？</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li><li>
+    <a href="/blog/gepa/">GEPA：让 Agent 从错题中学习</a>
+    <time datetime="2026-05-19">2026年5月19日</time></li></ul></section>
+  <section><h2><svg class="icon notes" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4H6a2 2 0 0 0-2 2v14h12l4-4V8M16 20v-4h4M10 10l9-9 3 3-9 9-4 1z"/></svg>Recent Notes</h2>
+    <ul><li>
+    <a href="/blog/checkpoints/" aria-current="page">给长任务留一个断点</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/prompt-tests/">改完提示词，先跑这三条用例</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li><li>
+    <a href="/blog/traces/">一条有用的失败日志</a>
+    <time datetime="2026-12-14">2026年12月14日</time></li></ul></section>
+  <a class="all-posts" href="/blog/">全部文章与笔记<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a></nav>
+  </dialog>
+</body>
+</html>
