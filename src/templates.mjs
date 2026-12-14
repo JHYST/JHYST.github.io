@@ -153,7 +153,7 @@ export function missing() {
 export function page(item, posts, base) {
   const title = esc(item.title) + (item.url === '/' ? '' : ' · JHYST')
   return `<!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -164,13 +164,13 @@ export function page(item, posts, base) {
   <meta property="og:url" content="${base}${item.url}">
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${esc(item.description)}">
-  <meta property="og:image" content="${base}/assets/canopy.png">
+  <meta property="og:image" content="${base}/assets/canopy-night.png">
   <meta property="og:type" content="${item.date ? 'article' : 'website'}">
   <link rel="icon" href="/assets/train.svg" type="image/svg+xml">
   <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="JHYST">
-  <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch{}</script>
-  <link rel="stylesheet" href="/assets/style.css?v=canopy">
-  <script src="/assets/site.js" defer></script>
+  <script>try{if(localStorage.getItem('jhyst:theme')==='light')document.documentElement.dataset.theme='light'}catch{}</script>
+  <link rel="stylesheet" href="/assets/style.css?v=midnight">
+  <script src="/assets/site.js?v=midnight" defer></script>
 ${item.content.includes(canopy) ? '<script src="/assets/canopy.js" defer></script>' : ''}
 </head>
 <body id="top">

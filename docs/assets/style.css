@@ -56,13 +56,14 @@
   --ink: #eef4fc;
   --body: #caddf4;
   --link: #8fb9de;
-  --soft: #8fa8c5;
+  --soft: rgb(202 221 244 / 60%);
   --quiet: #7191b8;
   --rule: #233c5d;
-  --rust: #fa754e;
+  --rust: #e0552f;
   --accent-bg: #3f302d;
-  --board: #122845;
-  --board-ink: #caddf4;
+  --board: var(--body);
+  --ticket: var(--paper);
+  --board-ink: var(--body);
   --shadow: #122845;
   --sheet: #112238;
   --wash: #162941;

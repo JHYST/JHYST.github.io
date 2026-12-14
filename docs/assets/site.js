@@ -6,10 +6,10 @@ function applyTheme(theme) {
   themeButton.title = label
   themeButton.setAttribute('aria-label', label)
 }
-applyTheme(root.dataset.theme || 'light')
+applyTheme(root.dataset.theme || 'dark')
 themeButton.addEventListener('click', () => {
   applyTheme(root.dataset.theme === 'dark' ? 'light' : 'dark')
-  try { localStorage.setItem('theme', root.dataset.theme) } catch {}
+  try { localStorage.setItem('jhyst:theme', root.dataset.theme) } catch {}
 })
 
 // This timetable reflects local time and the current page visit only.
