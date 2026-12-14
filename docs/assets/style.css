@@ -300,6 +300,9 @@ mark {background: var(--accent-bg); color: var(--rust)}
   .listing section {margin-top: 32px}
   .listing li {margin-top: 14px}
 }
+@media (min-width: 851px) and (max-width: 1350px) {
+  .board-head {font-size: 11px; letter-spacing: .02em}
+}
 @media (max-width: 1199px) {
   .layout {max-width: 1080px; grid-template-columns: 228px minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 16px 42px}
   .right {grid-column: 1; grid-row: 2; position: static; max-height: none; padding-bottom: 35px}
