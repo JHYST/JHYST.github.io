@@ -41,7 +41,7 @@ featured: true
 - `featured: true` 会让文章进入精选列表。省略这行时，文章会按日期进入近期笔记。
 - `tags` 用英文逗号分隔。可选的 `source` 字段可以添加原稿链接。
 - 构建时会将 Mermaid 流程图转成 SVG。公开文章来自 [JHYST/AI-](https://github.com/JHYST/AI-)，本站调整了标题与图表版式。
-- 主页文案、诗句和导航在 `src/templates.mjs`。配色、交互和两幅日夜插画在 `docs/assets/`。
+- 主页文案、诗句和导航在 `src/templates.mjs`。配色和交互在 `docs/assets/`。首页的动态树影由 `canopy.js` 绘制。浏览器开启“减少动态效果”后，树影会保持静止。
 - 网站使用本地字体，授权文本见 `docs/assets/fonts/`。搜索在浏览器内完成，时刻表只显示读者设备上的访问时间和当前时间。
 
 ## 发布

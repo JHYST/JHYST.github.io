@@ -10,13 +10,14 @@
   <meta property="og:url" content="https://jhyst.github.io/">
   <meta property="og:title" content="JHYST">
   <meta property="og:description" content="JHYST 的个人主页。关于 AI Agent、论文阅读和工程实践的文章与笔记。">
-  <meta property="og:image" content="https://jhyst.github.io/assets/day.webp">
+  <meta property="og:image" content="https://jhyst.github.io/assets/canopy.png">
   <meta property="og:type" content="website">
   <link rel="icon" href="/assets/train.svg" type="image/svg+xml">
   <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="JHYST">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch{}</script>
-  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/style.css?v=canopy">
   <script src="/assets/site.js" defer></script>
+<script src="/assets/canopy.js" defer></script>
 </head>
 <body id="top">
   <a class="skip" href="#main">跳到正文</a>
@@ -27,13 +28,13 @@
     <button class="tool" id="theme" aria-label="切换主题" title="切换主题"><svg class="icon sun" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2M4.2 19.8l2.2-2.2M17.6 6.4l2.2-2.2"/></svg><svg class="icon moon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 13.1A9.2 9.2 0 1 1 10.9 3 7.3 7.3 0 0 0 21 13.1Z"/></svg></button>
     <button class="tool" id="open-menu" aria-label="打开目录" aria-controls="menu"><svg class="icon menu" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M3 12h18M3 18h18"/></svg></button>
   </header>
-  <nav class="listing" aria-label="文章目录"><section><h2><svg class="icon book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2.5-6.5-3-10-2v15c3.5-1 7-.5 10 2 3-2.5 6.5-3 10-2V4c-3.5-1-7-.5-10 2v15"/></svg>Selected Writing</h2>
+  <nav class="listing" aria-label="文章目录"><section><h2>Selected Writing</h2>
     <ul><li>
     <a href="/blog/agent-harness/">Agent Harness 到底是什么？</a>
     <time datetime="2026-05-19">2026年5月19日</time></li><li>
     <a href="/blog/gepa/">GEPA：让 Agent 从错题中学习</a>
     <time datetime="2026-05-19">2026年5月19日</time></li></ul></section>
-  <section><h2><svg class="icon notes" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4H6a2 2 0 0 0-2 2v14h12l4-4V8M16 20v-4h4M10 10l9-9 3 3-9 9-4 1z"/></svg>Recent Notes</h2>
+  <section><h2>Recent Notes</h2>
     <ul><li>
     <a href="/blog/checkpoints/">给长任务留一个断点</a>
     <time datetime="2026-12-14">2026年12月14日</time></li><li>
@@ -44,7 +45,7 @@
   <a class="all-posts" href="/blog/">全部文章与笔记<svg class="icon arrow" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h17m-6-6 6 6-6 6"/></svg></a></nav></aside>
     <main id="main"><article class="home">
     <h1 class="sr-only">JHYST 的个人主页</h1>
-    <div class="landscape" role="img" aria-label="一列橙色小火车穿过群山之间的铁桥"></div>
+    <div class="landscape" aria-hidden="true"><canvas></canvas></div>
     <figure class="poem">
       <blockquote>古人学问无遗力，少壮工夫老始成。<br>纸上得来终觉浅，绝知此事要躬行。</blockquote>
       <figcaption>—— 陆游《冬夜读书示子聿》</figcaption>
@@ -90,13 +91,13 @@
   <dialog id="menu" aria-label="目录">
     <div class="menu-heading"><a href="/" class="wordmark">JHYST</a><button class="tool" aria-label="关闭目录" data-close><svg class="icon close" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5 19 19M19 5 5 19"/></svg></button></div>
     <nav class="mobile-links"><a href="/">首页</a><a href="/blog/">文章归档</a><a href="/tags/">标签索引</a><a href="https://github.com/JHYST" target="_blank" rel="noopener noreferrer">GitHub<svg class="icon external" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg></a></nav>
-    <nav class="listing" aria-label="移动端文章目录"><section><h2><svg class="icon book" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 6c-3-2.5-6.5-3-10-2v15c3.5-1 7-.5 10 2 3-2.5 6.5-3 10-2V4c-3.5-1-7-.5-10 2v15"/></svg>Selected Writing</h2>
+    <nav class="listing" aria-label="移动端文章目录"><section><h2>Selected Writing</h2>
     <ul><li>
     <a href="/blog/agent-harness/">Agent Harness 到底是什么？</a>
     <time datetime="2026-05-19">2026年5月19日</time></li><li>
     <a href="/blog/gepa/">GEPA：让 Agent 从错题中学习</a>
     <time datetime="2026-05-19">2026年5月19日</time></li></ul></section>
-  <section><h2><svg class="icon notes" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 4H6a2 2 0 0 0-2 2v14h12l4-4V8M16 20v-4h4M10 10l9-9 3 3-9 9-4 1z"/></svg>Recent Notes</h2>
+  <section><h2>Recent Notes</h2>
     <ul><li>
     <a href="/blog/checkpoints/">给长任务留一个断点</a>
     <time datetime="2026-12-14">2026年12月14日</time></li><li>

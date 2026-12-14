@@ -6,8 +6,6 @@ const paths = {
   search: '<circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/>',
   sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4.2 4.2l2.2 2.2m11.2 11.2 2.2 2.2M4.2 19.8l2.2-2.2M17.6 6.4l2.2-2.2"/>',
   moon: '<path d="M21 13.1A9.2 9.2 0 1 1 10.9 3 7.3 7.3 0 0 0 21 13.1Z"/>',
-  book: '<path d="M12 6c-3-2.5-6.5-3-10-2v15c3.5-1 7-.5 10 2 3-2.5 6.5-3 10-2V4c-3.5-1-7-.5-10 2v15"/>',
-  notes: '<path d="M17 4H6a2 2 0 0 0-2 2v14h12l4-4V8M16 20v-4h4M10 10l9-9 3 3-9 9-4 1z"/>',
   arrow: '<path d="M3 12h17m-6-6 6 6-6 6"/>',
   back: '<path d="M21 12H4m6-6-6 6 6 6"/>',
   external: '<path d="M5 19 19 5M6 5h13v13"/>',
@@ -30,9 +28,9 @@ function groups(posts, current) {
   const list = items => items.map(p => `<li>
     <a href="${p.url}"${current === p.url ? ' aria-current="page"' : ''}>${esc(p.title)}</a>
     ${date(p.date)}</li>`).join('')
-  return `<section><h2>${icon('book')}Selected Writing</h2>
+  return `<section><h2>Selected Writing</h2>
     <ul>${list(posts.filter(p => p.featured).slice(0, 3))}</ul></section>
-  <section><h2>${icon('notes')}Recent Notes</h2>
+  <section><h2>Recent Notes</h2>
     <ul>${list(posts.filter(p => !p.featured).slice(0, 3))}</ul></section>
   <a class="all-posts" href="/blog/">全部文章与笔记${icon('arrow')}</a>`
 }
@@ -88,10 +86,12 @@ function dialogs(posts, item) {
   </dialog>`
 }
 
+const canopy = '<div class="landscape" aria-hidden="true"><canvas></canvas></div>'
+
 export function home(posts) {
   return `<article class="home">
     <h1 class="sr-only">JHYST 的个人主页</h1>
-    <div class="landscape" role="img" aria-label="一列橙色小火车穿过群山之间的铁桥"></div>
+    ${canopy}
     <figure class="poem">
       <blockquote>古人学问无遗力，少壮工夫老始成。<br>纸上得来终觉浅，绝知此事要躬行。</blockquote>
       <figcaption>—— 陆游《冬夜读书示子聿》</figcaption>
@@ -147,7 +147,7 @@ ${p.toc.length > 1 ? `<details class="inline-toc"><summary>本页目录</summary
   </article>`
 }
 export function missing() {
-  return `<div class="landscape"></div><h1>404 · 站点未找到</h1><p>这个地址没有对应的页面。可以回到首页，或去<a href="/blog/">文章归档</a>找一找。</p>` + back
+  return `${canopy}<h1>404 · 站点未找到</h1><p>这个地址没有对应的页面。可以回到首页，或去<a href="/blog/">文章归档</a>找一找。</p>` + back
 }
 
 export function page(item, posts, base) {
@@ -164,13 +164,14 @@ export function page(item, posts, base) {
   <meta property="og:url" content="${base}${item.url}">
   <meta property="og:title" content="${title}">
   <meta property="og:description" content="${esc(item.description)}">
-  <meta property="og:image" content="${base}/assets/day.webp">
+  <meta property="og:image" content="${base}/assets/canopy.png">
   <meta property="og:type" content="${item.date ? 'article' : 'website'}">
   <link rel="icon" href="/assets/train.svg" type="image/svg+xml">
   <link rel="alternate" type="application/rss+xml" href="/feed.xml" title="JHYST">
   <script>try{document.documentElement.dataset.theme=localStorage.getItem('theme')||'light'}catch{}</script>
-  <link rel="stylesheet" href="/assets/style.css">
+  <link rel="stylesheet" href="/assets/style.css?v=canopy">
   <script src="/assets/site.js" defer></script>
+${item.content.includes(canopy) ? '<script src="/assets/canopy.js" defer></script>' : ''}
 </head>
 <body id="top">
   <a class="skip" href="#main">跳到正文</a>
