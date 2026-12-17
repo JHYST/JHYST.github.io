@@ -98,15 +98,32 @@ try {
   await page.waitForURL('**/blog/checkpoints/')
   await page.goto('/blog/agent-harness/')
   assert.equal(await page.locator('.diagram svg').count(), 3)
+  await page.goto('/blog/playbook/')
+  assert.equal(await page.locator('.diagram svg').count(), 2)
+  assert.equal(await page.locator('math[display="block"]').count(), 3)
+  assert.equal(await page.locator('.prose > ol:last-child > li').count(), 24)
+  await screenshot('playbook')
+  await page.locator('.katex-block').first().evaluate(el => el.scrollIntoView({ block: 'center' }))
+  await screenshot('playbook-math')
+  for (const [i, diagram] of (await page.locator('.diagram').all()).entries()) {
+    await diagram.scrollIntoViewIfNeeded()
+    await diagram.screenshot({ path: join(tmpdir(), 'jhyst-playbook-diagram-' + i + '.png') })
+  }
   for (const width of [1280, 1199, 900, 768, 390, 320]) {
     await size(width, 840)
     await page.goto('/')
     await checkWidth()
     assert.equal(await page.locator('.landscape').evaluate(el => el.offsetHeight), 180)
     if ([1280, 900, 390].includes(width)) await screenshot('home-' + width, true)
-    for (const url of ['/blog/', '/tags/', '/blog/gepa/', '/blog/agent-harness/', '/blog/prompt-tests/', '/blog/traces/']) {
+    for (const url of ['/blog/', '/tags/', '/blog/gepa/', '/blog/agent-harness/', '/blog/prompt-tests/', '/blog/traces/', '/blog/playbook/']) {
       await page.goto(url)
       await checkWidth()
+    }
+    assert(await page.locator('.katex-block').evaluateAll(blocks =>
+      blocks.every(el => el.scrollWidth <= el.clientWidth)), 'Formula clipped at ' + width + 'px')
+    if (width === 390) {
+      await page.locator('.katex-block').nth(1).evaluate(el => el.scrollIntoView({ block: 'center' }))
+      await screenshot('playbook-mobile')
     }
   }
   await size(390, 840)

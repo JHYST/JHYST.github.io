@@ -8,6 +8,7 @@ for (const file of files) {
   const html = readFileSync('docs/' + file, 'utf8')
   assert.equal(html.match(/<h1[\s>]/g)?.length, 1, file)
   assert(!html.includes('undefined') && !html.includes('fonts.googleapis'), file)
+  assert(!html.includes('katex-error'), 'Invalid formula in ' + file)
   const ids = Array.from(html.matchAll(/\sid="([^"]+)"/g), m => m[1])
   assert.equal(ids.length, new Set(ids).size, 'Duplicate ID in ' + file)
   for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) {

@@ -259,6 +259,8 @@ footer span {margin-right: auto}
 .prose code {background: var(--wash); padding: 2px 4px; font: 90%/1.75 var(--mono)}
 .prose pre {padding: 16px 20px; background: var(--wash); overflow-x: auto; white-space: pre-wrap; tab-size: 2}
 .prose pre code {padding: 0}
+.katex-block {overflow-x: auto; padding: .5em 0; font-size: clamp(12px, 3.8vw, 1em)}
+.katex-block math {min-width: max-content}
 .scroll-table, .diagram {overflow: auto}
 .prose table {border-collapse: collapse; font-size: .91em; min-width: 100%}
 .prose th, .prose td {padding: 9px 12px; border: 1px solid var(--rule); text-align: left; min-width: 6em}

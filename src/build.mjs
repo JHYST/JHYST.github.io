@@ -1,11 +1,13 @@
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 import MarkdownIt from 'markdown-it'
+import markdownItKatex from '@vscode/markdown-it-katex'
 import { renderMermaidSVG } from 'beautiful-mermaid'
 import { home, page, reading, archive, tags, missing } from './templates.mjs'
 
 const base = 'https://jhyst.github.io'
-const md = new MarkdownIt()
+// Render TeX to native MathML at build time, with no client scripts or CDN.
+const md = new MarkdownIt().use(markdownItKatex.default, { output: 'mathml', throwOnError: true })
 const esc = md.utils.escapeHtml
 const save = (file, str) => {
   mkdirSync(dirname(file), { recursive: true })
@@ -64,7 +66,8 @@ function post(file) {
   }
   const env = { toc: [], diagramCount: 0 }
   const html = md.render(body, env)
-  const plain = html.replace(/<svg[\s\S]*?<\/svg>/g, ' ').replace(/<[^>]+>/g, ' ')
+  const plain = html.replace(/<svg[\s\S]*?<\/svg>/g, ' ')
+    .replace(/<annotation\b[\s\S]*?<\/annotation>/g, '').replace(/<[^>]+>/g, ' ')
     .replaceAll('&quot;', '"').replaceAll('&amp;', '&').replace(/\s+/g, ' ').trim()
   return {
     ...fields, title, url: '/blog/' + slug + '/', html, plain,
